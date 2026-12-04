@@ -95,7 +95,8 @@ class FetchPlan:
     remote: str
     specs: list[KernelSpec] = field(default_factory=list)
     derived_metakernel: Path | None = None
-    needs_rewrite: bool = False  # the kernel list changed, so a copy must be written
+    needs_rewrite: bool = False  # what SPICE would load differs from this run
+    reasons: list[str] = field(default_factory=list)  # why a copy is needed
     symlink: Path | None = None
     notes: list[str] = field(default_factory=list)
 
@@ -108,6 +109,11 @@ class FetchPlan:
     def modified(self) -> bool:
         """True when the kernel list differs from the source metakernel."""
         return self.needs_rewrite or self.derived_metakernel is not None
+
+    @property
+    def derived_default_path(self) -> Path:
+        """Where the derived copy goes when the caller does not say otherwise."""
+        return self.metakernel.with_name(self.metakernel.stem + "_derived.tm")
 
     @property
     def selected(self) -> list[KernelSpec]:
@@ -141,6 +147,7 @@ class FetchPlan:
             "source_metakernel": str(self.metakernel),
             "metakernel_used": str(self.mk_to_use),
             "metakernel_modified": self.modified,
+            "rewrite_reasons": list(self.reasons),
             "kernels_dir": str(self.kernels_dir) if self.kernels_dir else None,
             "remote": self.remote,
             "dsk": str(dsk.real) if dsk else None,
@@ -209,6 +216,26 @@ def _link_dir(target: Path, link: Path) -> Path:
     return link
 
 
+def _same_dir(a: Path | None, b: Path | None) -> bool:
+    """Whether two paths name the same directory, following symlinks."""
+    if a is None or b is None:
+        return False
+    try:
+        return Path(a).resolve() == Path(b).resolve()
+    except OSError:
+        return str(a) == str(b)
+
+
+def _as_path(path) -> Path:
+    """Absolute and tilde-expanded, but *not* resolved.
+
+    Symlinks are kept as the caller wrote them: a short alias like
+    ``/tmp/spice_kernels_messenger`` is exactly the thing that keeps a kernel
+    path under SPICE's limit, so collapsing it to its target would undo that.
+    """
+    return Path(os.path.abspath(os.path.expanduser(str(path))))
+
+
 def build_specs(
     mk_path: Path,
     kernels_dir: Path | None = None,
@@ -246,12 +273,13 @@ def build_specs(
     mapping = {"$" + s: v for s, v in zip(symbols, values)}
     root_symbol = "$" + (symbols[0] if symbols else "KERNELS")
 
+    own_root = _as_path(values[0]) if values else None
     if kernels_dir is not None:
-        kernels_dir = Path(kernels_dir).expanduser().resolve()
+        kernels_dir = _as_path(kernels_dir)
         mapping[root_symbol] = str(kernels_dir)
     else:
         # Nothing overridden: the metakernel's own root decides where files are.
-        kernels_dir = Path(values[0]).expanduser().resolve() if values else None
+        kernels_dir = own_root
 
     specs: list[KernelSpec] = []
     for entry in entries:
@@ -279,6 +307,16 @@ def build_specs(
         remote=remote,
         specs=specs,
     )
+    if own_root is not None and not _same_dir(kernels_dir, own_root):
+        # SPICE would resolve $KERNELS to the metakernel's own PATH_VALUES, which
+        # is not where this run's kernels are. Only a rewritten copy loads the
+        # right files, so one is written; the source stays as it was.
+        plan.reasons.append(
+            f"kernel root: the metakernel resolves $KERNELS to {own_root}, "
+            f"this run uses {kernels_dir}"
+        )
+        plan.needs_rewrite = True
+
     for s in specs:
         if s.is_dsk and not s.present:
             plan.notes.append(
@@ -335,7 +373,8 @@ def _apply_dsk_override(plan: FetchPlan, dsk: Path) -> None:
         KernelSpec(entry=str(dsk), local=dsk, real=dsk, is_dsk=True)
     )
     plan.needs_rewrite = True
-    plan.notes.append(f"--dsk changes the kernel list: a modified copy is written")
+    plan.reasons.append("terrain model: --dsk replaces the entry the metakernel lists")
+    plan.notes.append("--dsk changes the kernel list: a modified copy is written")
 
 
 def _enforce_short_paths(plan: FetchPlan, symlink: Path | None) -> None:
@@ -373,6 +412,11 @@ def _enforce_short_paths(plan: FetchPlan, symlink: Path | None) -> None:
             "Those files are outside the kernel root, so the short link cannot "
             "reach them; copy them somewhere shorter and pass that path."
         )
+    plan.reasons.append(
+        f"path length: SPICE truncates kernel paths over {SPICE_PATH_LIMIT} "
+        f"characters, these reach {longest}, so they are read through {root}"
+    )
+    plan.needs_rewrite = True
     plan.notes.append(
         f"paths reach {longest} chars, over SPICE's usable {SPICE_PATH_LIMIT}; "
         f"the metakernel is loaded through the short link {root}"
@@ -464,21 +508,18 @@ def download(plan: FetchPlan, n_threads: int = 4, force: bool = False) -> list[s
 
 
 def verify_metakernel(plan: FetchPlan) -> str | None:
-    """Validate the metakernel the way this run would load it.
+    """Validate the metakernel exactly as this run would hand it to SPICE.
 
-    Returns a description instead of raising: an incomplete tree is a legitimate
-    state after ``--only`` and must be reported, not turned into a traceback.
+    No path substitution: if the file named by ``mk_to_use`` does not resolve to
+    kernels that exist, that is a real failure and must be reported as one.
+    Returns a description instead of raising, because an incomplete tree is a
+    legitimate state after ``--only``.
     """
     _require_planetary_coverage()
     from planetary_coverage.spice.metakernel import MetaKernel, MissingKernelError
 
-    kwargs: dict = {"remote": plan.remote}
-    root = plan.symlink or plan.kernels_dir
-    if plan.derived_metakernel is None and root is not None:
-        # The source file is loaded with PATH_VALUES substituted at load time.
-        kwargs["KERNELS"] = str(root)
     try:
-        MetaKernel(plan.mk_to_use, **kwargs)
+        MetaKernel(plan.mk_to_use, remote=plan.remote)
     except MissingKernelError as exc:
         return f"incomplete: {exc}"
     except (BufferError, ValueError, KeyError) as exc:

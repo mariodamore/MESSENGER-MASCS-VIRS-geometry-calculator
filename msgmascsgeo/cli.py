@@ -105,9 +105,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--derived-mk",
         type=Path,
         default=None,
-        help="where to write the modified metakernel; only used when --dsk "
-        "changes the kernel list (default: <source>_with_dsk.tm beside the "
-        "source)",
+        help="where to write the derived metakernel; only used when this run "
+        "cannot load the source as-is (--dsk, a --kernels-dir other than the "
+        "metakernel's own root, or paths needing the short link). "
+        "Default: <source>_derived.tm beside the source",
     )
     f.add_argument(
         "--manifest",
@@ -152,6 +153,17 @@ def cmd_show_defaults(args: argparse.Namespace) -> int:
     return 0
 
 
+def _abandon(derived_written: Path | None, manifest, args, plan, msg: str) -> int:
+    """Leave no half-truth behind: a derived metakernel listing files that are
+    not there is worse than none, so the one this run wrote is removed."""
+    if derived_written:
+        Path(derived_written).unlink(missing_ok=True)
+    manifest.note(msg)
+    _finish(manifest, args, plan=plan)
+    print(f"error: {msg}", file=sys.stderr)
+    return 1
+
+
 def cmd_fetch_kernels(args: argparse.Namespace) -> int:
     manifest = RunManifest(command=list(sys.argv))
     manifest.set_cli(args)
@@ -171,20 +183,16 @@ def cmd_fetch_kernels(args: argparse.Namespace) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 
-    # The metakernel is only rewritten when the kernel list actually changed,
-    # which today means --dsk added or replaced an entry. This happens before the
-    # manifest records anything, so what it says is what the run really loads.
-    if plan.modified and not args.dry_run:
-        derived = args.derived_mk or (
-            Path(args.metakernel).parent
-            / f"{Path(args.metakernel).stem}_with_dsk.tm"
-        )
-        K.write_derived_metakernel(plan, derived)
-    elif plan.modified:
-        plan.derived_metakernel = Path(
-            args.derived_mk
-            or Path(args.metakernel).parent / f"{Path(args.metakernel).stem}_with_dsk.tm"
-        )
+    # A copy is written only when what SPICE would load differs from the source
+    # file: --dsk changed the list, the kernel root is not the one PATH_VALUES
+    # names, or the paths had to be shortened. The source is never touched.
+    derived_written: Path | None = None
+    if plan.modified:
+        derived = args.derived_mk or plan.derived_default_path
+        if args.dry_run:
+            plan.derived_metakernel = Path(derived)
+        else:
+            derived_written = K.write_derived_metakernel(plan, Path(derived))
 
     for note in plan.notes:
         manifest.note(note)
@@ -209,18 +217,12 @@ def cmd_fetch_kernels(args: argparse.Namespace) -> int:
         try:
             downloaded = K.download(plan, n_threads=args.n_threads, force=args.force)
         except K.KernelToolError as exc:
-            manifest.note(f"download failed: {exc}")
-            _finish(manifest, args, plan=plan)
-            print(f"error: {exc}", file=sys.stderr)
-            return 1
+            return _abandon(derived_written, manifest, args, plan, f"download failed: {exc}")
     elif fetchable:
-        msg = "--no-download and these are missing: " + ", ".join(
-            str(s.real) for s in fetchable
-        )
-        manifest.note(msg)
-        _finish(manifest, args, plan=plan)
-        print(f"error: {msg}", file=sys.stderr)
-        return 1
+        return _abandon(
+            derived_written, manifest, args, plan,
+            "--no-download and these are missing: "
+            + ", ".join(str(s.real) for s in fetchable))
 
     manifest.update(
         "kernels",
@@ -249,10 +251,9 @@ def cmd_fetch_kernels(args: argparse.Namespace) -> int:
     else:
         manifest.set_geometry(surface_method='DSK/UNPRIORITIZED/SURFACES = "199"')
 
-    if not args.dry_run:
-        problem = K.verify_metakernel(plan)
-        if problem:
-            manifest.note(f"metakernel not loadable yet: {problem}")
+    loadable = None if args.dry_run else K.verify_metakernel(plan)
+    if loadable:
+        manifest.note(f"metakernel not loadable yet: {loadable}")
 
     path = _finish(manifest, args, plan=plan)
     _report(args, plan, downloaded, path)
@@ -263,6 +264,11 @@ def cmd_fetch_kernels(args: argparse.Namespace) -> int:
                 f"{plan.remote}",
                 file=sys.stderr,
             )
+    if loadable:
+        print(
+            f"warning: {plan.mk_to_use} does not load yet: {loadable}",
+            file=sys.stderr,
+        )
     return 0 if args.dry_run or not fetchable else 1
 
 
@@ -285,9 +291,11 @@ def _report(args, plan, downloaded, manifest_path: Path) -> None:
     if args.json:
         print(json.dumps(plan_summary(plan, downloaded, manifest_path), indent=2))
         return
-    print(f"metakernel  {plan.metakernel}" + ("  [MODIFIED -> derived copy]" if plan.modified else "  [unmodified]"))
+    print(f"metakernel  {plan.metakernel}" + ("  [unmodified]" if not plan.modified else "  [MODIFIED -> derived copy]"))
     if plan.modified:
         print(f"derived     {plan.derived_metakernel}")
+        for r in plan.reasons:
+            print(f"            because {r}")
     print(f"kernels in  {plan.kernels_dir}")
     if plan.symlink:
         print(
@@ -311,6 +319,7 @@ def plan_summary(plan, downloaded, manifest_path: Path) -> dict:
         "metakernel": str(plan.metakernel),
         "metakernel_used": str(plan.mk_to_use),
         "metakernel_modified": plan.modified,
+        "rewrite_reasons": plan.reasons,
         "kernels_dir": str(plan.kernels_dir),
         "symlink": str(plan.symlink) if plan.symlink else None,
         "dsk": str(plan.dsk.real) if plan.dsk else None,
