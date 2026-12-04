@@ -13,3 +13,10 @@ license = {file = "LICENSE"}
 
 [tool.setuptools]
 packages = ["msgmascsgeo"]  # list of folders that contain the packages (["."] by default)
+
+[project.optional-dependencies]
+# Kernel acquisition only. Never imported by the geometry compute path (ADR-001).
+kernels = ["planetary-coverage"]
+
+[project.scripts]
+msgmascsgeo = "msgmascsgeo.cli:main"
