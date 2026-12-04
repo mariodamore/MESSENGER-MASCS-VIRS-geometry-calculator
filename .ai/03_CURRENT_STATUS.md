@@ -1,6 +1,11 @@
 # Current Status
 
 ## NOW
+- [ ] FOV reproduction: the delivered CDR footprint is reproduced and understood
+      (swept hull + half-sweep offset; delivered c1/c2 exchanged vs the SIS). See
+      `.ai/UPDATE-FOV-REPRODUCTION.md`. Next: cross-orbit swap confirmation on the
+      server granules, then the library-contract decision (SIS labels vs delivered
+      order) — needs human input.
 - [ ] Human review of the eight `Proposed` ADRs (ADR-001..008, all dated 2026-12-04).
       ADR-001..007 are planning records, unverified. ADR-008 (kernel acquisition tool and run
       manifest) is already implemented and mostly verified; it needs approval to become
@@ -42,6 +47,10 @@
   in the kernel directory, so a derived metakernel appearing there would be picked up
   non-deterministically. `read_pds()` (ADR-004) must select columns that exist and take
   one explicit metakernel path. — Impact: high
+- Fact: the delivered `TARGET_*_SET` footprint is the FOV swept over INT_TIME, not the
+  instantaneous iFOV, and its c1/c2 are exchanged relative to the SIS labels (sign test,
+  419/420 rows). Full analysis and next steps: `.ai/UPDATE-FOV-REPRODUCTION.md`.
+  — Impact: high
 - Fact: the CDR's `SPECTRUM_UTC_TIME` has 1-second resolution, so `utc2et` of it and
   `scs2e` of `SPECTRUM_MET` differ by up to 1 s on this granule. After that quantisation
   the two agree to ~1 ms with no drift. Use MET; the UTC field is for humans. — Impact: low
@@ -71,4 +80,4 @@
 - Debt: `docs/` is the untouched cookiecutter Sphinx skeleton; `README.md` is the only
   documentation. — Impact: low
 
-_Last updated: 2026-12-04 @ 4f2b3da_
+_Last updated: 2026-12-04 @ 3c4e207_
