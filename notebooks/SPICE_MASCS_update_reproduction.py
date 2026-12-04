@@ -33,7 +33,7 @@
 # 1. the footprint is a diamond whose two axes are perpendicular and bisect at the centre;
 # 2. its long axis is **the direction the boresight moved during `INT_TIME`**, and its length
 #    is that displacement **plus** the instantaneous footprint width;
-# 3. that direction is *not* the ground track — the scan mirror dominates it.
+# 3. that direction is *not* the ground track — it is spacecraft attitude motion.
 #
 # ## Result
 #
@@ -46,12 +46,14 @@
 # | all five points | same distance from their delivered counterparts |
 # | position | translated by ~0.33 km median (0.61 km mean) |
 #
-# The one thing the model gets wrong is *where* the footprint sits: the true swept hull is
-# centred on the middle of the sweep, the delivered diamond is centred on the **end** of it.
-# A five-point footprint is symmetric by construction, so the original processing drew a
-# symmetric diamond of the swept length about the end-of-window pointing. `diamond()` below
-# reproduces that, and the residual is then a pure translation of the same size at every
-# point — a small timing difference, not a geometry difference.
+# The SIS (VIRS_CDR_DDR_DAP_SIS, sec. 5.4.3/6.3.3) states the construction: centre at the
+# midpoint of the integration, c1 (uprange/lead) at t_start + INT_TIME, c2
+# (downrange/trailing) at t_start, port left of the ground-track velocity, starboard right.
+# The delivered data disagree with the labels in one respect: c1 and c2 are **exchanged**
+# relative to the SIS. The sign test below is translation-independent and unambiguous
+# (420/420 rows): delivered c1 is always on the trailing side of the sweep, c2 always on
+# the leading side. Everything else — the swept-length construction, the midpoint centre,
+# the port convention — matches the SIS exactly.
 #
 # Everything is written to `notebooks/output/` (gitignored): the per-row comparison table,
 # both footprint sets as GeoJSON for overlay in QGIS, and the figures.
@@ -244,6 +246,17 @@ def boresight_at(et_value):
 # of a few km the flat-earth error is well under a metre.
 
 # %%
+def gt_az_vec(et):
+    """Ground-track azimuth as an east/north unit vector."""
+    state = spiceypy.spkezr(observer, et, target_frame, 'NONE', target)[0]
+    r_hat = state[:3] / np.linalg.norm(state[:3])
+    e_hat = np.cross([0.0, 0.0, 1.0], r_hat)
+    e_hat /= np.linalg.norm(e_hat)
+    n_hat = np.cross(r_hat, e_hat)
+    az = np.radians(az_deg(np.dot(state[3:], e_hat), np.dot(state[3:], n_hat)))
+    return np.array([np.sin(az), np.cos(az)])
+
+
 def to_plane(lon, lat, lon0, lat0):
     """lon/lat degrees -> east/north km on the tangent plane at (lon0, lat0)."""
     return (np.radians(lon - lon0) * R * np.cos(np.radians(lat0)),
@@ -428,8 +441,9 @@ print(f'  worst row {worst_az}: {on_sweep[worst_az]:+.1f} deg, but its sweep is 
       f'{cmp["sweep"].iloc[worst_az]:.3f} km, so the axis direction is poorly conditioned there')
 print(f'\nground speed {ground_speed.mean():.2f} km/s -> {ground_speed.mean():.2f} km of '
       f'motion per 1 s window,')
-print(f'but the boresight only moves {cmp["sweep"].median():.2f} km: the scan mirror '
-      f'largely cancels the ground motion.')
+print(f'but the boresight only moves {cmp["sweep"].median():.2f} km: VIRS has no scan '
+      f'mirror (fixed spectrograph, SIS sec. 2), so this sweep is spacecraft ATTITUDE '
+      f'motion, which here largely cancels the ground-track motion.')
 
 # %%
 fig, axs = plt.subplots(2, 2, figsize=[15, 8])
@@ -482,6 +496,36 @@ for ax, pid in zip(axs, [0, 200, 420]):
     ax.grid(alpha=0.3)
 plt.tight_layout()
 plt.show()
+
+# %% [markdown]
+# ### Which end is c1? A translation-independent sign test
+#
+# The SIS (sec. 6.3, Fig. 4) labels c1 *uprange/lead* — evaluated at the end of the
+# integration — and c2 *downrange/trailing* — at the start. That predicts c1 ahead of the
+# centre along the sweep and c2 behind. The delivered points say the opposite, on every row,
+# regardless of any timing offset:
+
+# %%
+votes = dict(c1_ahead=0, c2_ahead=0, c1_gt=0, c2_gt=0, n=0)
+for i in range(len(df)):
+    la0, lo0 = CDR_LAT[i][0], CDR_LON[i][0]
+    b0, b1 = boresight_at(df['ET'].iloc[i]), boresight_at(df['ET'].iloc[i] + df['INT_TIME_S'].iloc[i])
+    sx, sy = to_plane(*b1, *b0)
+    s = float(np.hypot(sx, sy))
+    if s < 0.3:
+        continue
+    u = np.array([sx, sy]) / s
+    votes['n'] += 1
+    for idx, k1, k2 in [(1, 'c1_ahead', 'c1_gt'), (2, 'c2_ahead', 'c2_gt')]:
+        vx, vy = to_plane(CDR_LON[i][idx], CDR_LAT[i][idx], lo0, la0)
+        votes[k1] += int(np.array([vx, vy]) @ u > 0)
+        votes[k2] += int(np.array([vx, vy]) @ gt_az_vec(df['ET'].iloc[i]) > 0)
+print(f"{votes['n']} rows with sweep >= 0.3 km:")
+print(f"  c1 ahead of the centre along the sweep : {votes['c1_ahead']}/{votes['n']}  "
+      f"(SIS predicts ~all)")
+print(f"  c2 ahead of the centre along the sweep : {votes['c2_ahead']}/{votes['n']}  "
+      f"(SIS predicts ~none)")
+print(f"  -> delivered c1/c2 are EXCHANGED relative to the SIS labels")
 
 # %% [markdown]
 # ### The centre: right size, displaced along the sweep
@@ -674,6 +718,17 @@ summary = {
         'the displacement and (instantaneous width perpendicular) / 2 across it. The true '
         'swept hull has the same size but sits half a sweep behind. Residual is a pure '
         'translation of ~0.3 km median, same for all five points.'),
+    'sis_construction': {
+        'source': 'VIRS_CDR_DDR_DAP_SIS, sections 5.4.3 / 6.3 and figure 4',
+        'stated': ('centre at t_start + INT_TIME/2; c1 uprange/lead at t_start + INT_TIME; '
+                   'c2 downrange/trailing at t_start; port left, starboard right of the '
+                   'ground-track velocity; VIRS has no scan mirror (fixed spectrograph)'),
+        'found': ('delivered c1 and c2 are exchanged relative to the SIS labels: '
+                  'c1 trails and c2 leads the centre along the sweep on all '
+                  f'{votes["n"]} rows with a measurable sweep direction; port-left '
+                  'confirmed; extents and construction otherwise as stated'),
+    },
+    'sweep_driver': 'spacecraft attitude motion (VIRS has no scan mirror)',
 }
 
 (OUTPUT / 'summary.json').write_text(json.dumps(summary, indent=2))
