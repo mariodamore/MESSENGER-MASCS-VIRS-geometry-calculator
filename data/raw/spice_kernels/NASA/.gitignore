@@ -1,2 +1,5 @@
 messsp_1000
 messsp_*
+# artifacts written by `msgmascsgeo fetch-kernels`
+fetch-kernels-*.json
+*_with_dsk.tm

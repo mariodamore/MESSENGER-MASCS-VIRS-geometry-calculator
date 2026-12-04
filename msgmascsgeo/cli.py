@@ -40,8 +40,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--kernels-dir",
         type=Path,
         default=None,
-        help="where the kernel tree lives; an existing tree is reused, not "
-        "re-downloaded (default: %(default)s)",
+        help="kernel root to use instead of the metakernel's own PATH_VALUES; "
+        "an existing tree is reused, not re-downloaded (default: whatever the "
+        "metakernel says)",
     )
     f.add_argument(
         "--remote",
@@ -52,8 +53,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--dsk",
         type=Path,
         default=None,
-        help="exact DSK terrain model file to append to KERNELS_TO_LOAD; "
-        "omit to build a metakernel with no terrain model",
+        help="exact DSK terrain model file to use. It replaces any DSK the "
+        "metakernel already lists and is the only option that writes a modified "
+        "copy; omit it and the metakernel's own DSK entry is kept as-is",
     )
     f.add_argument(
         "--only",
@@ -103,8 +105,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--derived-mk",
         type=Path,
         default=None,
-        help="where to write the derived metakernel "
-        "(default: next to the kernel tree as msgmascsgeo_<source>.tm)",
+        help="where to write the modified metakernel; only used when --dsk "
+        "changes the kernel list (default: <source>_with_dsk.tm beside the "
+        "source)",
     )
     f.add_argument(
         "--manifest",
@@ -150,7 +153,6 @@ def cmd_show_defaults(args: argparse.Namespace) -> int:
 
 
 def cmd_fetch_kernels(args: argparse.Namespace) -> int:
-    args.kernels_dir = Path(args.kernels_dir or K.default_kernels_dir()).expanduser()
     manifest = RunManifest(command=list(sys.argv))
     manifest.set_cli(args)
 
@@ -169,31 +171,40 @@ def cmd_fetch_kernels(args: argparse.Namespace) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 
+    # The metakernel is only rewritten when the kernel list actually changed,
+    # which today means --dsk added or replaced an entry. This happens before the
+    # manifest records anything, so what it says is what the run really loads.
+    if plan.modified and not args.dry_run:
+        derived = args.derived_mk or (
+            Path(args.metakernel).parent
+            / f"{Path(args.metakernel).stem}_with_dsk.tm"
+        )
+        K.write_derived_metakernel(plan, derived)
+    elif plan.modified:
+        plan.derived_metakernel = Path(
+            args.derived_mk
+            or Path(args.metakernel).parent / f"{Path(args.metakernel).stem}_with_dsk.tm"
+        )
+
+    for note in plan.notes:
+        manifest.note(note)
     manifest.update(
         "kernels",
         {
-            "source_metakernel": str(plan.metakernel),
-            "kernels_dir": str(plan.kernels_dir),
-            "remote": plan.remote,
-            "dsk": str(args.dsk) if args.dsk else None,
+            **plan.to_report(),
             "only": args.only,
-            "n_selected": len(plan.selected),
             "n_present_before": sum(1 for s in plan.selected if s.present),
             "n_missing_before": len(plan.missing),
-            "paths": plan.path_report(),
-        }
+        },
     )
 
-    derived = args.derived_mk or plan.kernels_dir.parent / f"msgmascsgeo_{plan.metakernel.stem}.tm"
-    if not args.dry_run:
-        K.write_derived_metakernel(plan, derived)
-    else:
-        plan.derived_metakernel = Path(derived)
-    manifest.update("kernels", {"derived_metakernel": str(plan.derived_metakernel)})
-
     downloaded: list[str] = []
+    # A missing entry only fails the run if this tool could have fetched it. A
+    # terrain model lives elsewhere, and its absence is a warning to report, not
+    # a download that failed.
+    fetchable = [s for s in plan.missing if s.url]
     if args.dry_run:
-        manifest.note("dry run: nothing written except the manifest")
+        manifest.note("dry run: nothing downloaded, nothing written but the manifest")
     elif args.download:
         try:
             downloaded = K.download(plan, n_threads=args.n_threads, force=args.force)
@@ -202,9 +213,9 @@ def cmd_fetch_kernels(args: argparse.Namespace) -> int:
             _finish(manifest, args, plan=plan)
             print(f"error: {exc}", file=sys.stderr)
             return 1
-    elif plan.missing:
+    elif fetchable:
         msg = "--no-download and these are missing: " + ", ".join(
-            str(s.local) for s in plan.missing
+            str(s.real) for s in fetchable
         )
         manifest.note(msg)
         _finish(manifest, args, plan=plan)
@@ -228,44 +239,55 @@ def cmd_fetch_kernels(args: argparse.Namespace) -> int:
             ],
         }
     )
-    if args.dsk:
-        manifest.set_geometry(surface_method='DSK/UNPRIORITIZED/SURFACES = "199"')
-    else:
+
+    if plan.dsk is None:
         manifest.note(
-            "no --dsk: the derived metakernel has no terrain model, so geometry "
-            "from it is the ellipsoid approximation (see .ai/00_CONSTRAINTS.md)"
+            "no DSK terrain model in the kernel list, so geometry from this "
+            "metakernel is the ellipsoid approximation "
+            "(see .ai/00_CONSTRAINTS.md)"
         )
+    else:
+        manifest.set_geometry(surface_method='DSK/UNPRIORITIZED/SURFACES = "199"')
 
     if not args.dry_run:
-        # Always validate the derived metakernel, not just when the selected
-        # subset is complete: --only can leave the metakernel listing entries
-        # that were never fetched, and that must be visible in the manifest.
-        problem = K.verify_with_planetary_coverage(plan)
+        problem = K.verify_metakernel(plan)
         if problem:
-            manifest.note(f"derived metakernel not loadable yet: {problem}")
+            manifest.note(f"metakernel not loadable yet: {problem}")
 
     path = _finish(manifest, args, plan=plan)
     _report(args, plan, downloaded, path)
-    return 0 if args.dry_run or not manifest.data["kernels"]["still_missing"] else 1
+    for s in plan.missing:
+        if not s.url:
+            print(
+                f"warning: {s.real} is missing and cannot be fetched from "
+                f"{plan.remote}",
+                file=sys.stderr,
+            )
+    return 0 if args.dry_run or not fetchable else 1
 
 
 def _finish(manifest: RunManifest, args: argparse.Namespace, plan) -> Path:
-    default = (
-        Path(args.derived_mk or K.default_kernels_dir()).parent
-        if args.derived_mk
-        else Path(args.kernels_dir or K.default_kernels_dir()).parent
-    )
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    target = args.manifest or unique_path(default / f"fetch-kernels-{stamp}.json")
-    return manifest.write(Path(target))
+    """Write the manifest next to whatever this run produced, never overwriting."""
+    if args.manifest:
+        target = Path(args.manifest)
+    else:
+        anchor = (
+            Path(args.metakernel).parent
+            if plan is None
+            else Path(plan.mk_to_use).parent
+        )
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        target = unique_path(anchor / f"fetch-kernels-{stamp}.json")
+    return manifest.write(target)
 
 
 def _report(args, plan, downloaded, manifest_path: Path) -> None:
     if args.json:
         print(json.dumps(plan_summary(plan, downloaded, manifest_path), indent=2))
         return
-    print(f"metakernel  {plan.metakernel}")
-    print(f"derived     {plan.derived_metakernel}")
+    print(f"metakernel  {plan.metakernel}" + ("  [MODIFIED -> derived copy]" if plan.modified else "  [unmodified]"))
+    if plan.modified:
+        print(f"derived     {plan.derived_metakernel}")
     print(f"kernels in  {plan.kernels_dir}")
     if plan.symlink:
         print(
@@ -287,13 +309,16 @@ def _report(args, plan, downloaded, manifest_path: Path) -> None:
 def plan_summary(plan, downloaded, manifest_path: Path) -> dict:
     return {
         "metakernel": str(plan.metakernel),
-        "derived_metakernel": str(plan.derived_metakernel),
+        "metakernel_used": str(plan.mk_to_use),
+        "metakernel_modified": plan.modified,
         "kernels_dir": str(plan.kernels_dir),
         "symlink": str(plan.symlink) if plan.symlink else None,
+        "dsk": str(plan.dsk.real) if plan.dsk else None,
         "remote": plan.remote,
         "selected": len(plan.selected),
         "missing": [str(s.real) for s in plan.missing],
         "downloaded": downloaded,
+        "notes": plan.notes,
         "manifest": str(manifest_path),
     }
 
