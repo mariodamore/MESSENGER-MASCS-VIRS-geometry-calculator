@@ -47,4 +47,4 @@
 - Debt: `docs/` is the untouched cookiecutter Sphinx skeleton; `README.md` is the only
   documentation. — Impact: low
 
-_Last updated: 2026-12-04 @ 8eb84b8_
+_Last updated: 2026-12-04 @ 06b6d97_
