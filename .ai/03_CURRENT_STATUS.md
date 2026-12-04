@@ -7,17 +7,17 @@
       `Active`, or it is code without a decision behind it.
 - [ ] Blocked on one approval only: ADR-002 (verification harness) gates the rest of the plan,
       so approving it alone unblocks the next piece of work.
+- [ ] ADR-008 is implemented and verified (45/45 automated checks on the real kernel tree);
+      it still needs approval to become `Active`.
 
 ## NEXT
 - [ ] Approve or amend ADR-002, then build `tests/`: Tier-1 kernel-free tests first, since
       they run on this machine today.
-- [ ] Finish the kernel subset with one command now that ADR-008 exists:
-      `msgmascsgeo fetch-kernels` (adds the SPK/CK files, several hundred MB). The 13 small
-      kernels are already in place and will be reused, not re-downloaded.
-- [ ] Clone the ESA DSK tree and pass it explicitly:
-      `msgmascsgeo fetch-kernels --dsk <path>/mercury_m002_mes_v01.bds`.
-- [ ] Capture the ADR-002 golden fixture once the above is complete. On the server, point
-      `--kernels-dir` at the existing tree instead of re-downloading.
+- [ ] Get the DSK terrain model onto a path the tool can use: clone the ESA tree with
+      `data/raw/spice_kernels/clone_ESA_DSK.sh`, or point `--dsk` at the cluster copy.
+      Everything else the metakernel lists is now in place locally.
+- [ ] Capture the ADR-002 golden fixture once the above is complete. On the cluster, point
+      `--metakernel` at `extras/mk_mod/*.tm` and `--kernels-dir` at the existing tree.
 - [ ] ADR-003 field registry: the smallest change that unlocks both requested use cases
       (local-time-only table, geometry-only table).
 - [ ] ADR-004 `read_pds()` — lift the fiona read, `scs2e` conversion and corner-index `[1,3,2,4]`
@@ -26,12 +26,16 @@
 - [ ] Confirm or correct the inferred Required Technologies in `00_CONSTRAINTS.md`.
 
 ## KNOWN_ISSUES
-- Blocker: the SPICE subset is incomplete. The 13 small kernels (LSK, PCK, SCLK, FK, IK) are
-  fetched and verified working; the two SPK and two CK files, which carry the spacecraft
-  position and attitude, are not — so `sincpt` and every geometry quantity still cannot run.
-  Finish with `msgmascsgeo fetch-kernels`. The ESA DSK tree is also not cloned. The kernel
-  trees are believed to be on the remote server, where `--kernels-dir` should point at them
-  rather than re-downloading; that path is not yet recorded. — Impact: high
+- Blocker: the DSK terrain model is the one kernel not on this machine, so `sincpt` with
+  `DSK/UNPRIORITIZED/SURFACES` — the surface method the DTM constraint requires — still cannot
+  run. The other 17 kernels of the subset (LSK, PCK, SCLK, FK, IK, SPK, CK, 917 MB) are fetched
+  and verified loading. The model is on the cluster under `/lro3/mess_damo/messsp_1000/`, and
+  the ESA tree can be cloned with `data/raw/spice_kernels/clone_ESA_DSK.sh`. — Impact: high
+- Trap: `spiceypy.getfov()` returns `(shape, frame_name, bsight, frame_id, vectors)` in
+  spiceypy 8, but `notebooks/SPICE_MASCS.py` unpacks it as `(shape, sensor_frame, bsight,
+  vectors, bounds)`. Index 1 is the frame *name*, not the id; it works only because `pxform`
+  accepts a name. ADR-004 must pin this down when the FOV read moves into the package.
+  — Impact: medium
 - Trap: SPICE truncates a `KERNELS_TO_LOAD` path at about 80 characters in a text metakernel,
   far below the documented 255, and this repo's kernel paths are 159. `msgmascsgeo/kernels.py`
   enforces `SPICE_PATH_LIMIT = 80` by creating a short symlink; anything else that writes a
@@ -51,11 +55,11 @@
   `msgmascsgeo` itself, so `pip install -r requirements.txt` cannot succeed. The working
   environment is the conda env `datascience` (spiceypy 8.0.2, dask + distributed, duckdb,
   geopandas, fiona, planetary_coverage 1.2.1). Addressed by ADR-007. — Impact: medium
-- Debt: SPICE setup needs manual steps a script cannot yet do — editing metakernel paths and
-  symlinking the ESA DSK tree into `messsp_1000` (README steps 5-7), plus the `/tmp` symlink
-  workaround for the 255-character SPICE path limit. ADR-004 absorbs these into the config layer.
-  — Impact: medium
+- Debt: `notebooks/SPICE_MASCS.py` still contains the old manual setup — it symlinks the ESA DSK
+  tree into `messsp_1000` and points SPICE at `/tmp/spice_kernels_messenger`, both of which
+  `msgmascsgeo fetch-kernels` now does. The notebook must load the metakernel the tool reports
+  instead. Removed by ADR-007. — Impact: medium
 - Debt: `docs/` is the untouched cookiecutter Sphinx skeleton; `README.md` is the only
   documentation. — Impact: low
 
-_Last updated: 2026-12-04 @ 410659b_
+_Last updated: 2026-12-04 @ 7347b87_

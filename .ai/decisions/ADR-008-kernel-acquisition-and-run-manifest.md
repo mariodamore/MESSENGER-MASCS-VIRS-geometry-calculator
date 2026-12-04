@@ -29,15 +29,28 @@ manifest contract every run must satisfy.
 
 - **Output directory is an argument.** `--kernels-dir` declares where the tree
   lives; an existing tree is reused, never re-downloaded.
-- **The DSK is opt-in and explicit.** The source metakernel's DSK entry is always
-  dropped. `--dsk FILE` appends exactly that file as the last `KERNELS_TO_LOAD`
-  entry, and must exist locally — it cannot come from the NASA remote.
-- **A derived metakernel is written, never the source edited.** It lists exactly
-  the entries this run selected, with `PATH_VALUES` pointing at a usable root.
+- **The metakernel is an input, not an artefact.** The tool reads it and never
+  writes to it. A curated `.tm` — including one with a DSK line already in it,
+  like the `mk_mod` copies on the cluster — is used exactly as it stands.
+- **`--dsk FILE` is the only option that changes the kernel list.** It appends
+  that file as the last `KERNELS_TO_LOAD` entry, replacing any DSK the
+  metakernel already lists, and is the only case in which a derived copy is
+  written. Omit it and the metakernel's own DSK entry, if any, is kept.
+- **A derived metakernel is written only then**, beside the source as
+  `<source>_with_dsk.tm` (`--derived-mk` to move it). It lists *all* entries with
+  the concrete paths this run resolved, and carries a header naming its source,
+  so it can never be mistaken for a curated file.
+- **A different kernel root needs no rewritten file**: at load time
+  `planetary_coverage.MetaKernel(mk, KERNELS=root)` substitutes `PATH_VALUES` in
+  a temporary copy. `--kernels-dir` overrides the root for locating and fetching.
 - **Short paths are guaranteed automatically.** When a resolved path would exceed
   `SPICE_PATH_LIMIT = 80`, the tool creates a short symlink
   (`/tmp/msgmascsgeo_kernels`, `--symlink` to change, `--no-shorten` to disable)
-  and writes the metakernel against it. Kernels still live where the user asked.
+  and resolves every entry inside the kernel root through it. A path outside the
+  root that is still too long is an error, not a silent truncation.
+- **Terrain models are never fetched from the NASA archive**, which does not
+  carry them; a missing DSK is reported with the clone instruction and does not
+  fail the run, while a kernel that *should* have downloaded still does.
 - **`planetary_coverage` does the parsing and downloading**, as an optional
   `[kernels]` extra, consistent with ADR-001. It is imported lazily so the
   compute path never needs it.
@@ -50,12 +63,21 @@ manifest contract every run must satisfy.
 - `msgmascsgeo fetch-kernels` MUST accept `--kernels-dir`, `--dsk`, `--only`,
   `--remote`, `--dry-run`, `--no-download`, `--symlink` and `--manifest`.
 - A run MUST leave a manifest even when it fails, recording why.
-- The derived metakernel MUST list only the selected entries and MUST load with a
-  plain `spiceypy.furnsh` with no planetary_coverage substitution.
-- No path written into the derived metakernel may exceed 80 characters; the tool
-  MUST create a short link rather than emit a path over that limit.
-- Omitting `--dsk` MUST produce a metakernel with no terrain model AND a manifest
-  note saying the resulting geometry is the ellipsoid approximation.
+- The tool MUST NOT modify the metakernel it is given, in any code path.
+- A run that does not use `--dsk` MUST NOT write a metakernel at all.
+- The derived metakernel MUST list every entry of the source with the DSK
+  replaced, MUST use absolute paths only, and MUST load with a plain
+  `spiceypy.furnsh` with no planetary_coverage substitution.
+- No path written into a metakernel may exceed 80 characters; the tool MUST
+  create a short link rather than emit a path over that limit, and MUST fail
+  loudly on one it cannot shorten.
+- `--only` filters what is *downloaded*; it MUST NOT drop entries from the
+  metakernel or deselect the DSK.
+- A missing kernel that the remote does not carry MUST be a warning with the
+  clone instruction; a missing kernel the remote does carry MUST fail the run.
+- The manifest MUST record which metakernel the run actually loads
+  (`metakernel_used`) and whether it differs from the source
+  (`metakernel_modified`).
 - `msgmascsgeo` and `msgmascsgeo.manifest` MUST import without
   `planetary_coverage` installed.
 
@@ -73,6 +95,9 @@ manifest contract every run must satisfy.
   can be pointed at instead of re-downloaded; the partial `--only` mode makes
   kernel-dependent work cheap to start.
 - Positive: the 80-character trap is now enforced by code instead of folklore.
+- Positive: an existing curated tree — the cluster's `/lro3/mess_damo/messsp_1000/`
+  with its `extras/` metakernels, DSK line included — is used as-is, with no
+  symlink at all, since those paths stay under the limit.
 - Negative: a symlink in `/tmp` is invisible state. It is recorded in the manifest
   and printed on every run, but a run on a machine with a cleared `/tmp` silently
   recreates it.
@@ -81,21 +106,26 @@ manifest contract every run must satisfy.
   that reason.
 
 ## Verification
-Executed 2026-12-04 on this machine with the `datascience` conda env.
-- [x] `msgmascsgeo fetch-kernels --dry-run` → 17 entries, DSK entry absent, 0 written
-- [x] `msgmascsgeo fetch-kernels --only 'lsk/*' ... --only 'ik/*'` → 13 kernels
-      downloaded from NAIF, exit 0
-- [x] re-run the same command → `13 present, 0 downloaded`, proving tree reuse
-- [x] `spiceypy.furnsh(derived_metakernel)` → 14 kernels loaded; `utc2et`,
-      `bodvrd('MERCURY','RADII')`, `sce2s`/`scs2e` round-trip (delta 3e-7 s),
-      `getfov('MSGR_MASCS_VIRS')` → CIRCLE / `MSGR_MASCS_VIRS`, and
-      `pxform('J2000','IAU_MERCURY')` all succeed
-- [x] `python -c "import msgmascsgeo.manifest"` on an interpreter without
-      planetary_coverage → succeeds
-- [ ] `msgmascsgeo fetch-kernels` with no `--only` → full subset loads and
-      `sincpt` reproduces the notebook geometry. **Unverified**: needs the SPK/CK
-      files, several hundred MB, not fetched here.
-- [ ] `--dsk` with a real ESA DSK file → unverified, the ESA tree is not cloned here.
+Executed 2026-12-04 on this machine with the `datascience` conda env; 45/45
+automated checks pass (`fetch-kernels` driven as a subprocess against the shipped
+metakernel and the real 917 MB kernel tree).
+
+- [x] plain run: source `.tm` byte-identical afterwards, no derived file written,
+      manifest reports `metakernel_modified: false` and the mk's own DSK entry kept
+- [x] `--only 'ik/*'` → 13 kernels downloaded from NAIF; re-run → 0 downloaded,
+      proving tree reuse; `--only` leaves the DSK selected
+- [x] `--dsk FILE` → derived `.tm` written, source untouched, 18 absolute entries,
+      the passed DSK last and alone, entry list identical on a second run
+- [x] `spiceypy.furnsh` on the derived file with the DSK line removed → 17 kernels
+      load, `bodvrd('MERCURY','RADII')` and `getfov(MSGR_MASCS_VIRS)` → CIRCLE
+- [x] every manifest field present: all 18 geometry parameters with defaults and
+      sources, every CLI option including unset ones, git state, package versions
+- [x] failures leave a manifest: missing `--dsk` file, missing metakernel,
+      `--no-download` with gaps
+- [x] `import msgmascsgeo.manifest` on an interpreter without planetary_coverage
+- [ ] `--dsk` with the real ESA terrain model, and `sincpt` reproducing the
+      notebook geometry. **Unverified here**: the DSK is not on this machine.
+      It is on the cluster at `/lro3/mess_damo/messsp_1000/extras/`.
 
 ## Waiver
 None.
