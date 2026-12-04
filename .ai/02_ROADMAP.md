@@ -18,6 +18,11 @@ queryable after the fact — without changing a single computed number.
 - The `planetary_coverage` coverage/visualisation layer (ADR-001, deferred to its own phase).
 - Full-mission reprocessing; the target is the bundled granule plus one orbit-day.
 
+### Landed already
+- ADR-008, `msgmascsgeo fetch-kernels` and the run manifest, implemented 2026-12-04. Pulled
+  forward because the kernel data had been deleted and nothing kernel-dependent could be
+  verified without it. It is the only ADR with code behind it so far.
+
 ## Upcoming Phases
 - **Release 0.2.0** — remove the 0.1.0 positional API, migrate the notebook, reconcile
   `requirements.txt`, tag it (ADR-007).
@@ -53,4 +58,4 @@ ADR-001 (strategy) ─┐
 ADR-003 and ADR-004 can be built together; ADR-006 needs the resolved field schema from
 ADR-003 and the chunk boundaries from ADR-005.
 
-_Last updated: 2026-12-04 @ 06b6d97_
+_Last updated: 2026-12-04 @ 410659b_

@@ -13,11 +13,14 @@
 | ADR-005 | Pluggable chunked execution | Proposed | `msgmascsgeo/executors.py`, `msgmascsgeo/pipeline.py` | 2026-12-04 | `serial`/`process`/`dask` behind one switch, ProcessPoolExecutor default. SPICE state is process-global, so: spawn start method, kernels loaded per worker, one thread per process, deterministic pid-range chunks. |
 | ADR-006 | GeoParquet chunk store | Proposed | `msgmascsgeo/output.py` | 2026-12-04 | One parquet per chunk as a pyarrow dataset, optional idempotent merge, duckdb for queries and csv/geojson export. Column projection must let you read local time without touching geometries. |
 | ADR-007 | Break the 0.1.0 API, release 0.2.0 | Proposed | `msgmascsgeo/*`, `notebooks/*` | 2026-12-04 | No compatibility shims: delete `geometry_intersect` and `row_to_shape`, migrate the notebook in the same commit. 0.1.0 stays citable via git tags. Takes the two latent bugs with it. |
+| ADR-008 | Kernel acquisition tool and run manifest | Proposed | `msgmascsgeo/kernels.py`, `msgmascsgeo/cli.py`, `msgmascsgeo/manifest.py` | 2026-12-04 | `msgmascsgeo fetch-kernels` replaces both shell scripts: `--kernels-dir` to choose or reuse a tree, `--dsk FILE` to opt into the terrain model, derived metakernel never edited in place, auto short symlink because SPICE truncates kernel paths at 80 characters, and a JSON manifest of every parameter including defaults. Implemented, verification partly run. |
 
-All seven are `Proposed`: agent-authored on 2026-12-04, none verified, all awaiting human
-approval. Implementation order is the numeric order; ADR-002 gates the rest.
+All eight are `Proposed`: agent-authored on 2026-12-04. ADR-001..007 are unverified
+planning records; ADR-008 is already implemented with most of its verification
+executed, and needs approval to become `Active`. Implementation order for the rest is
+the numeric order; ADR-002 gates the rest.
 
 Mining the pre-2026 code for decisions already made but never written down is available on
 request (`leansdd-adr-mine`), recorded as `Proposed`.
 
-_Last updated: 2026-12-04 @ 06b6d97_
+_Last updated: 2026-12-04 @ 410659b_
