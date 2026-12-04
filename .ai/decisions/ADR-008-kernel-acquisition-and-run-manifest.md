@@ -36,13 +36,17 @@ manifest contract every run must satisfy.
   that file as the last `KERNELS_TO_LOAD` entry, replacing any DSK the
   metakernel already lists, and is the only case in which a derived copy is
   written. Omit it and the metakernel's own DSK entry, if any, is kept.
-- **A derived metakernel is written only then**, beside the source as
-  `<source>_with_dsk.tm` (`--derived-mk` to move it). It lists *all* entries with
-  the concrete paths this run resolved, and carries a header naming its source,
-  so it can never be mistaken for a curated file.
-- **A different kernel root needs no rewritten file**: at load time
-  `planetary_coverage.MetaKernel(mk, KERNELS=root)` substitutes `PATH_VALUES` in
-  a temporary copy. `--kernels-dir` overrides the root for locating and fetching.
+- **A derived metakernel is written when, and only when, what SPICE would load
+  differs from what this run resolved.** Three things trigger it: `--dsk` changed
+  the list, `--kernels-dir` is not the root `PATH_VALUES` names, or the paths had
+  to be shortened. It goes beside the source as `<source>_derived.tm`
+  (`--derived-mk` to move it), lists *all* entries with the concrete paths this
+  run resolved, and carries a header naming its source, so it can never be
+  mistaken for a curated file. If the run then fails, the copy is removed: a
+  metakernel listing files that are not there is worse than none.
+- **What the run reports is what you hand to `furnsh`.** `metakernel_used` is a
+  file that loads on this machine; the source file, whose `PATH_VALUES` may point
+  somewhere else entirely, is not necessarily loadable and is not what is reported.
 - **Short paths are guaranteed automatically.** When a resolved path would exceed
   `SPICE_PATH_LIMIT = 80`, the tool creates a short symlink
   (`/tmp/msgmascsgeo_kernels`, `--symlink` to change, `--no-shorten` to disable)
@@ -64,10 +68,16 @@ manifest contract every run must satisfy.
   `--remote`, `--dry-run`, `--no-download`, `--symlink` and `--manifest`.
 - A run MUST leave a manifest even when it fails, recording why.
 - The tool MUST NOT modify the metakernel it is given, in any code path.
-- A run that does not use `--dsk` MUST NOT write a metakernel at all.
-- The derived metakernel MUST list every entry of the source with the DSK
-  replaced, MUST use absolute paths only, and MUST load with a plain
-  `spiceypy.furnsh` with no planetary_coverage substitution.
+- A run whose root, path lengths and kernel list all match the source MUST NOT
+  write a metakernel at all.
+- `metakernel_used` MUST be a file that `spiceypy.furnsh` accepts on this
+  machine, or the run MUST say why it does not (a kernel that exists nowhere).
+- A derived metakernel written by a run that then fails MUST be removed.
+- The derived metakernel MUST list every entry of the source, MUST use absolute
+  paths only, and MUST load with a plain `spiceypy.furnsh` with no
+  planetary_coverage substitution.
+- A kernel root given on the command line MUST be used as written, not resolved
+  to its target: a short symlink is how a path stays under the limit.
 - No path written into a metakernel may exceed 80 characters; the tool MUST
   create a short link rather than emit a path over that limit, and MUST fail
   loudly on one it cannot shorten.
@@ -106,26 +116,33 @@ manifest contract every run must satisfy.
   that reason.
 
 ## Verification
-Executed 2026-12-04 on this machine with the `datascience` conda env; 45/45
-automated checks pass (`fetch-kernels` driven as a subprocess against the shipped
-metakernel and the real 917 MB kernel tree).
+Executed 2026-12-04 on this machine with the `datascience` conda env.
+Two suites, both driving the installed CLI as a subprocess:
+**34/34** on the kernel tool against the real 917 MB tree, and **43/43** on the
+bundled granule, comparing against the values stored in `notebooks/SPICE_MASCS.ipynb`
+(which were produced with the DSK terrain model loaded).
 
-- [x] plain run: source `.tm` byte-identical afterwards, no derived file written,
-      manifest reports `metakernel_modified: false` and the mk's own DSK entry kept
-- [x] `--only 'ik/*'` → 13 kernels downloaded from NAIF; re-run → 0 downloaded,
-      proving tree reuse; `--only` leaves the DSK selected
-- [x] `--dsk FILE` → derived `.tm` written, source untouched, 18 absolute entries,
-      the passed DSK last and alone, entry list identical on a second run
-- [x] `spiceypy.furnsh` on the derived file with the DSK line removed → 17 kernels
-      load, `bodvrd('MERCURY','RADII')` and `getfov(MSGR_MASCS_VIRS)` → CIRCLE
-- [x] every manifest field present: all 18 geometry parameters with defaults and
-      sources, every CLI option including unset ones, git state, package versions
-- [x] failures leave a manifest: missing `--dsk` file, missing metakernel,
-      `--no-download` with gaps
-- [x] `import msgmascsgeo.manifest` on an interpreter without planetary_coverage
-- [ ] `--dsk` with the real ESA terrain model, and `sincpt` reproducing the
-      notebook geometry. **Unverified here**: the DSK is not on this machine.
-      It is on the cluster at `/lro3/mess_damo/messsp_1000/extras/`.
+- [x] plain run: source `.tm` byte-identical afterwards; a derived copy is written
+      because `PATH_VALUES` names `/tmp/spice_kernels_messenger`, and it loads
+- [x] with that symlink present and passed as `--kernels-dir`, no copy is written
+      at all and the source loads as it stands
+- [x] `--dsk FILE` → the passed model is last and alone among 18 absolute entries;
+      `furnsh` hands SPICE exactly that file; entry list identical on a second run
+- [x] `--only 'ik/*'` → 13 kernels downloaded from NAIF, re-run downloads none;
+      `--only` leaves the DSK selected and the metakernel full-length
+- [x] a failed run (`--no-download` with gaps) leaves no derived metakernel behind
+- [x] granule: 421 rows read; sensor/target ids, radii, FOV boundary vector and
+      `utc2et` reproduce the notebook exactly
+- [x] clocks: `scs2e` and `utc2et` agree to ~1 ms over all 421 rows once the CDR's
+      1-second `SPECTRUM_UTC_TIME` resolution is accounted for (spread 1.0006 s,
+      residual spread 0.0008 s, no drift)
+- [x] geometry at pid 200: local time, subpoint, solar position and `trgenpc`
+      identical to the notebook's DSK run; `tarlon` -0.0015 deg, surface point
+      108 m away, incidence +0.41 deg — all ellipsoid-vs-terrain, as expected
+- [x] `row_to_shape` over 3 rows: physical angles, valid local times, and
+      incidence 30.49 vs the CDR's own 30.62, emission 48.27 vs 48.07
+- [ ] `--dsk` with the real ESA terrain model and `sincpt` on `DSK/UNPRIORITIZED`.
+      **Unverified here**: the model is on the cluster at `/lro3/mess_damo/messsp_1000/extras/`.
 
 ## Waiver
 None.

@@ -23,4 +23,4 @@ the numeric order; ADR-002 gates the rest.
 Mining the pre-2026 code for decisions already made but never written down is available on
 request (`leansdd-adr-mine`), recorded as `Proposed`.
 
-_Last updated: 2026-12-04 @ 7347b87_
+_Last updated: 2026-12-04 @ 4f2b3da_

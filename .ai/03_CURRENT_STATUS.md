@@ -7,8 +7,9 @@
       `Active`, or it is code without a decision behind it.
 - [ ] Blocked on one approval only: ADR-002 (verification harness) gates the rest of the plan,
       so approving it alone unblocks the next piece of work.
-- [ ] ADR-008 is implemented and verified (45/45 automated checks on the real kernel tree);
-      it still needs approval to become `Active`.
+- [ ] ADR-008 is implemented and verified (34/34 kernel-tool checks, 43/43 checks on the
+      bundled granule against the notebook's stored values); it still needs approval to
+      become `Active`.
 
 ## NEXT
 - [ ] Approve or amend ADR-002, then build `tests/`: Tier-1 kernel-free tests first, since
@@ -36,6 +37,14 @@
   vectors, bounds)`. Index 1 is the frame *name*, not the id; it works only because `pxform`
   accepts a name. ADR-004 must pin this down when the FOV read moves into the package.
   — Impact: medium
+- Trap: `notebooks/SPICE_MASCS.py` drops `SPARE_1..SPARE_5` by name, but this granule
+  has no `SPARE_1` — the read raises `KeyError` on the current code. It also globs `*tm`
+  in the kernel directory, so a derived metakernel appearing there would be picked up
+  non-deterministically. `read_pds()` (ADR-004) must select columns that exist and take
+  one explicit metakernel path. — Impact: high
+- Fact: the CDR's `SPECTRUM_UTC_TIME` has 1-second resolution, so `utc2et` of it and
+  `scs2e` of `SPECTRUM_MET` differ by up to 1 s on this granule. After that quantisation
+  the two agree to ~1 ms with no drift. Use MET; the UTC field is for humans. — Impact: low
 - Trap: SPICE truncates a `KERNELS_TO_LOAD` path at about 80 characters in a text metakernel,
   far below the documented 255, and this repo's kernel paths are 159. `msgmascsgeo/kernels.py`
   enforces `SPICE_PATH_LIMIT = 80` by creating a short symlink; anything else that writes a
@@ -62,4 +71,4 @@
 - Debt: `docs/` is the untouched cookiecutter Sphinx skeleton; `README.md` is the only
   documentation. — Impact: low
 
-_Last updated: 2026-12-04 @ 7347b87_
+_Last updated: 2026-12-04 @ 4f2b3da_
