@@ -36,14 +36,41 @@ To run the notebooks one need to :
 
 1. Install all the dependencies in `requirements.txt` .I suggest use a [conda environment](https://docs.conda.io/projects/conda/en/latest/user-guide/tasks/manage-environments.html) to deal with the geo tools install like gdal etc. I suggest [miniconda](https://docs.conda.io/en/latest/miniconda.html) or [conda-forge/miniforge: A conda-forge distribution.](https://github.com/conda-forge/miniforge) nowadays.
 2. Download (some) MASCS data from [UVVS and VIRS CDRs and DDRs, version 2 (MESSMAS_2101)](https://pds-geosciences.wustl.edu/missions/messenger/mascs.htm). A test file is available in [data/raw/test/mess-e_v_h-mascs-3-virs-cdr-caldata-v1/messmas_2101/data/ddr/orb/virs/mascs20110812/vis](/data/raw/test/mess-e_v_h-mascs-3-virs-cdr-caldata-v1/messmas_2101/data/ddr/orb/virs/mascs20110812/vis) and it is already in the notebook.
-3. Download the [SPICE data for Messenger mission](https://naif.jpl.nasa.gov/pub/naif/pds/data/mess-e_v_h-spice-6-v1.0/messsp_1000/) (~45GB). it is possible to subset the data for a small time window [here](https://naif.jpl.nasa.gov/cgi-bin/subsetds.pl?dataset=mess-e_v_h-spice-6-v1.0/messsp_1000). [wget_messsp_1000_110812_110812.sh](/data/raw/spice_kernels/NASA/wget_messsp_1000_110812_110812.sh) script downloads the minimal data to run the notebook (~950MB).
-4. Download ESA Mercury 3D model from [esa_generic](https://s2e2.cosmos.esa.int/bitbucket/projects/spice_kernels/repos/esa_generic/browse), Mercury data are in `kernels/dsk/planets`.  [clone_ESA_DSK.sh](data/raw/spice_kernels/clone_ESA_DSK.sh) script will clone the data with git.
-5. Adapt the PATH in the SPICE metakernel from 3, example metakernel adapted is already in [msgr_2011_v10_110812_110812.tm](data/raw/spice_kernels/NASA/msgr_2011_v10_110812_110812.tm).
-6. Add ESA 3D model to 3. i.e.: create  a symlink from `ESA/kernels/dsk/planets/dsk` to main directory of `messsp_1000` SPICE kernel. Example code to do this is already in the notebook. 
-7. Add the new 3D model in metakernel like `'$KERNELS/dsk/planets/mercury_m002_mes_v01.bds'`. Example metakernel is already adapted.
-8. Install this package `msgmascsgeo` with `make install_develop` or `pip install --editable` .
-9. Run the notebook or your code.
-10. (maybe) enjoy the result.
+3. Get the SPICE kernels the metakernel needs:
+
+   ```
+   msgmascsgeo fetch-kernels
+   ```
+
+   downloads the minimal subset (~950MB) from NAIF into `data/raw/spice_kernels/NASA/messsp_1000/data`,
+   reusing whatever is already there, and writes a JSON manifest recording every parameter of the
+   run (defaults included) so the output can be reproduced later. Useful options:
+   `--kernels-dir DIR` to use an existing kernel tree instead of downloading, `--only 'ik/*'` to
+   fetch part of the set, `--dry-run` to see the plan. The metakernel itself is never modified:
+   its `PATH_VALUES` are substituted at load time, and kernel paths longer than the ~80 characters
+   SPICE actually reads are routed through a short symlink automatically. If the `msgmascsgeo`
+   command is missing, re-run `pip install --editable .` (or use `python -m msgmascsgeo`): the
+   entry point is newer than the installed version. The full archive is
+   [~45GB](https://naif.jpl.nasa.gov/pub/naif/pds/data/mess-e_v_h-spice-6-v1.0/messsp_1000/); a
+   time-window subset can be requested
+   [here](https://naif.jpl.nasa.gov/cgi-bin/subsetds.pl?dataset=mess-e_v_h-spice-6-v1.0/messsp_1000),
+   and [wget_messsp_1000_110812_110812.sh](/data/raw/spice_kernels/NASA/wget_messsp_1000_110812_110812.sh)
+   does the same plain download without the checks.
+
+4. Add the Mercury terrain model. Clone it with [clone_ESA_DSK.sh](data/raw/spice_kernels/clone_ESA_DSK.sh)
+   (Mercury data are in `kernels/dsk/planets`) and pass the exact file:
+
+   ```
+   msgmascsgeo fetch-kernels --dsk data/raw/spice_kernels/ESA/kernels/dsk/planets/mercury_m002_mes_v01.bds
+   ```
+
+   This is the only option that changes the kernel list: it writes a derived metakernel
+   `msgr_2011_v10_110812_110812_with_dsk.tm` next to the source, which stays untouched. Load that
+   file. Without `--dsk` the geometry uses the ellipsoid approximation.
+
+5. Install this package `msgmascsgeo` with `make install_develop` or `pip install --editable` .
+6. Run the notebook or your code.
+7. (maybe) enjoy the result.
 
 ###  Directory structure
 
