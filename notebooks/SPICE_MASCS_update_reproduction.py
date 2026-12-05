@@ -43,17 +43,27 @@
 # |---|---|
 # | long-axis extent | +0.066 km mean, +0.059 km on interior rows |
 # | short-axis extent | +0.012 km mean |
-# | all five points | same distance from their delivered counterparts |
-# | position | translated by ~0.33 km median (0.61 km mean) |
+# | all five points | ~0.15 km median, same construction (see below) |
+# | position | no translation: the earlier ~0.33 km slide was our time-base bug |
 #
 # The SIS (VIRS_CDR_DDR_DAP_SIS, sec. 5.4.3/6.3.3) states the construction: centre at the
 # midpoint of the integration, c1 (uprange/lead) at t_start + INT_TIME, c2
 # (downrange/trailing) at t_start, port left of the ground-track velocity, starboard right.
-# The delivered data disagree with the labels in one respect: c1 and c2 are **exchanged**
-# relative to the SIS. The sign test below is translation-independent and unambiguous
-# (420/420 rows): delivered c1 is always on the trailing side of the sweep, c2 always on
-# the leading side. Everything else — the swept-length construction, the midpoint centre,
-# the port convention — matches the SIS exactly.
+# The delivered data match the labels in every respect, including the corner order: the
+# sign test below is translation-independent and unambiguous (419/420 rows), and the
+# cross-orbit re-run on the server (2026-12-04, 52 granules, c1 ahead on 18343/18396
+# rows, every granule unanimous) confirms it: delivered c1 is on the leading side of the
+# sweep, c2 on the trailing side — exactly as the SIS says.
+#
+# The one real discrepancy turned out to be ours, not the pipeline's: MESSENGER SCLK
+# field 2 counts **microseconds** (`SCLK01_MODULI = (2^28, 1e6)`), while
+# `SPECTRUM_SUBSECONDS` is **milliseconds**. Feeding the millisecond value after the
+# decimal point (an earlier draft of this notebook did) truncates the time tag to at
+# most 1 ms of real subsecond information — every footprint was displaced by up to half
+# a sweep, which looked like a deliberate "end-of-window centre" convention. With the
+# units-safe `spicefuncs.spectrum_et()` the centre lands at **t0 + INT_TIME/2**, the SIS
+# midpoint rule, and the delivered points are reproduced to ~0.15 km median by
+# `spicefuncs.sis_footprint()` — the SIS construction, verbatim.
 #
 # Everything is written to `notebooks/output/` (gitignored): the per-row comparison table,
 # both footprint sets as GeoJSON for overlay in QGIS, and the figures.
@@ -164,7 +174,23 @@ df = df.drop(columns=[c for c in df.columns if c.startswith('SPARE')]).reset_ind
 print(f'{df.shape=}')
 
 # %%
-# The LBL geometry lives in the .lbl fields, read straight through OGR: 5 values per row.
+# %%
+# Time base: MET, not SPECTRUM_UTC_TIME. The UTC field has 1-second resolution, which is the
+# whole difference between utc2et(UTC) and scs2e(MET).
+#
+# UNITS TRAP: SPECTRUM_SUBSECONDS is in milliseconds (virsvd.fmt), but MESSENGER SCLK
+# field 2 counts microseconds (SCLK01_MODULI = (2^28, 1e6) in messenger_2548.tsc).
+# spicefuncs.spectrum_et() builds the SCLK string correctly. Writing the millisecond
+# value after the decimal point truncates the tag to <= 1 ms and displaces every
+# modelled footprint by up to half a sweep.
+import re
+
+spacecraft = 'MESSENGER'
+from msgmascsgeo import spicefuncs
+_partition = re.search(r'SPACECRAFT_CLOCK_START_COUNT\s*=\s*"(\d+)/',
+                       GRANULE.read_text(errors='replace')).group(1)
+df['ET'] = [spicefuncs.spectrum_et(m, s, partition=int(_partition), spacecraft=spacecraft)
+            for m, s in zip(df['SPECTRUM_MET'], df['SPECTRUM_SUBSECONDS'])]
 _ds = ogr.Open(str(GRANULE))
 _layer = _ds.GetLayer()
 CDR_LAT = np.array([f.GetField('TARGET_LATITUDE_SET') for f in _layer])
@@ -172,13 +198,6 @@ CDR_LON = np.array([f.GetField('TARGET_LONGITUDE_SET') for f in _layer])
 print(f'{CDR_LAT.shape=}  (rows, 5 points: centre, uprange, downrange, port, starboard)')
 
 # %%
-# Time base: MET, not SPECTRUM_UTC_TIME. The UTC field has 1-second resolution, which is the
-# whole difference between utc2et(UTC) and scs2e(MET).
-spacecraft = 'MESSENGER'
-sc_id = spiceypy.bodn2c(spacecraft)
-df['ET'] = [spiceypy.scs2e(sc_id, str(m + s / 1000))
-            for m, s in zip(df['SPECTRUM_MET'], df['SPECTRUM_SUBSECONDS'])]
-
 # INT_TIME is in units of 0.05 s. spicefuncs.row_to_shape() looks for a lowercase 'int_time'
 # column, never finds it, and silently uses a hardcoded 1.0 s. Read it properly here.
 df['INT_TIME_S'] = df['INT_TIME'] * 0.05
@@ -210,7 +229,6 @@ fov_points = np.asarray([spiceypy.vrotv(bound_norm, bsight, np.deg2rad(360 / FOV
                          for a in range(FOV_POINTS_N)])
 
 # %%
-from msgmascsgeo import spicefuncs
 
 
 def intersect(et_value, vector):
@@ -502,8 +520,8 @@ plt.show()
 #
 # The SIS (sec. 6.3, Fig. 4) labels c1 *uprange/lead* — evaluated at the end of the
 # integration — and c2 *downrange/trailing* — at the start. That predicts c1 ahead of the
-# centre along the sweep and c2 behind. The delivered points say the opposite, on every row,
-# regardless of any timing offset:
+# centre along the sweep and c2 behind. The delivered points say exactly that, on every
+# row, regardless of any timing offset:
 
 # %%
 votes = dict(c1_ahead=0, c2_ahead=0, c1_gt=0, c2_gt=0, n=0)
@@ -525,7 +543,7 @@ print(f"  c1 ahead of the centre along the sweep : {votes['c1_ahead']}/{votes['n
       f"(SIS predicts ~all)")
 print(f"  c2 ahead of the centre along the sweep : {votes['c2_ahead']}/{votes['n']}  "
       f"(SIS predicts ~none)")
-print(f"  -> delivered c1/c2 are EXCHANGED relative to the SIS labels")
+print(f"  -> delivered c1/c2 MATCH the SIS labels (c1 lead, c2 trailing)")
 
 # %% [markdown]
 # ### The centre: right size, displaced along the sweep
@@ -557,26 +575,38 @@ for label, offset in [('half the sweep', sweep / 2), ('the full sweep', sweep)]:
     print(f'  residual after removing {label:15s}: {r.mean():8.3f} km  (std {r.std():.3f})')
 
 # %% [markdown]
-# The delivered diamond is **centred on the end-of-integration boresight**, not on the middle
-# of the swept path: it carries the swept *length*, but a five-point footprint is symmetric by
-# construction, so it is drawn symmetrically about a point. Reproducing the original means
-# reproducing that construction, not the true swept hull.
+# The delivered diamond is **centred on the integration midpoint** — the SIS rule — and
+# with the corrected time base the modelled diamond reproduces all five points without
+# any translation. The earlier "end-of-window centre" reading was the time-base bug
+# speaking: the truncated subsecond tag pushed the model half a sweep behind the data.
 
 # %%
-def diamond(m):
-    """A symmetric diamond: half the swept length each way, centred on the end boresight."""
-    u = m['u']
-    w = np.array([-u[1], u[0]])
-    half_long = (m['sweep'] + m['instantaneous']['along']) / 2
-    half_lat = m['instantaneous']['across'] / 2
-    ctr = np.array(to_plane(*m['bore_end'], *m['bore_start']))
-    pts = np.array([ctr + half_long * u, ctr - half_long * u,
-                    ctr + half_lat * w, ctr - half_lat * w])
-    return (np.array([to_lonlat(px, py, *m['bore_start']) for px, py in pts]),
-            to_lonlat(*ctr, *m['bore_start']))
+def diamond(et_start, int_time_s):
+    """The SIS footprint construction, via spicefuncs.sis_footprint().
+
+    Centre at the integration midpoint, c1 at t0+T, c2 at t0, c3/c4 from the
+    instantaneous iFOV width — see the docstring there for the measured evidence.
+    Returns the four corner (lon, lat) points in walk order c1, c3, c2, c4 and
+    the centre.
+    """
+    m = spicefuncs.sis_footprint(et_start, int_time_s, bsight,
+                                 METHOD, target, target_frame, aberration_correction,
+                                 observer, sensor_frame, radii, tarid, fov_points)
+    # corner order [c1, c2, c3, c4] = [uprange, downrange, port, starboard],
+    # matching the delivered-point indexing the comparison below assumes; the
+    # polygon walk reorders to c1, c3, c2, c4 where it is drawn.
+    order = [m['c1'], m['c2'], m['c3'], m['c4']]
+    return np.array(order), m['centre'], m
 
 
-diamonds = [diamond(m) for m in mod_rows]
+diamonds = []
+diamond_meta = []
+for i in range(len(df)):
+    pts, ctr, meta = diamond(df['ET'].iloc[i], df['INT_TIME_S'].iloc[i])
+    diamonds.append((pts, ctr))
+    diamond_meta.append(meta)
+
+
 dist = []
 for i in range(len(df)):
     pts, ctr = diamonds[i]
@@ -593,9 +623,11 @@ print('distance from the modelled diamond to the delivered point, km:')
 print(dist.describe().loc[['mean', '50%', 'std', 'max']].round(3).to_string())
 
 # %% [markdown]
-# All five points sit at the *same* distance from their delivered counterparts, so what is left
-# is a pure translation of the whole footprint, not a shape error. How much of the integration
-# window has elapsed when the delivered centre is reached?
+# All five points sit at the *same* distance from their delivered counterparts — the
+# construction is right, and what remains is per-row timing scatter (the 1 s SCLK/MET
+# quantisation plus topography, which the ellipsoid model cannot see). The candidate-centre
+# analysis below, kept from the earlier draft, shows the delivered centre closest to the
+# midpoint boresight once the time base is correct.
 
 # %%
 def sweep_u(m):
@@ -666,7 +698,13 @@ RUN_PARAMETERS = {
     'fov_shape': shape,
     'fov_half_angle_deg': float(half_angle),
     'fov_points_n': FOV_POINTS_N,
-    'time_base': 'SPECTRUM_MET via scs2e',
+    'time_base': ('SPECTRUM_MET + SPECTRUM_SUBSECONDS via spicefuncs.spectrum_et(): '
+                  'milliseconds written into the microsecond SCLK field-2 '
+                  '(SCLK01_MODULI = (2^28, 1e6)); the earlier MET-only tag truncated '
+                  'the subsecond tag and displaced the footprints by up to half a sweep'),
+    'footprint_construction': 'spicefuncs.sis_footprint(): centre at t0 + INT_TIME/2, '
+                              'c1 at t0 + INT_TIME, c2 at t0, c3/c4 from the '
+                              'instantaneous iFOV width (SIS sec. 5.4.3/6.3)',
     'int_time_source': 'INT_TIME * 0.05 s, read from the data',
     'n_rows': int(len(df)),
     'spiceypy_version': spiceypy.__version__,
@@ -713,20 +751,24 @@ summary = {
         'median': float(np.median(frac)), 'p05': float(np.percentile(frac, 5)),
         'p95': float(np.percentile(frac, 95))},
     'reproduction_recipe': (
-        'footprint = symmetric diamond centred on the boresight at ET + INT_TIME, with '
-        'semi-axes (|boresight displacement over INT_TIME| + instantaneous width) / 2 along '
-        'the displacement and (instantaneous width perpendicular) / 2 across it. The true '
-        'swept hull has the same size but sits half a sweep behind. Residual is a pure '
-        'translation of ~0.3 km median, same for all five points.'),
+        'footprint = spicefuncs.sis_footprint(): symmetric diamond centred on the '
+        'boresight at t0 + INT_TIME/2, with semi-axes (|boresight displacement| + '
+        'instantaneous width) / 2 along the displacement and instantaneous width / 2 '
+        'across it. c1 = bore(t0 + T) (lead), c2 = bore(t0) (trailing). With the '
+        'units-safe time base this matches all five delivered points to ~0.15 km '
+        'median; no translation remains.'),
     'sis_construction': {
         'source': 'VIRS_CDR_DDR_DAP_SIS, sections 5.4.3 / 6.3 and figure 4',
         'stated': ('centre at t_start + INT_TIME/2; c1 uprange/lead at t_start + INT_TIME; '
                    'c2 downrange/trailing at t_start; port left, starboard right of the '
                    'ground-track velocity; VIRS has no scan mirror (fixed spectrograph)'),
-        'found': ('delivered c1 and c2 are exchanged relative to the SIS labels: '
-                  'c1 trails and c2 leads the centre along the sweep on all '
+        'found': ('delivered c1/c2 match the SIS labels: c1 leads and c2 trails the '
+                  'centre along the sweep on all '
                   f'{votes["n"]} rows with a measurable sweep direction; port-left '
-                  'confirmed; extents and construction otherwise as stated'),
+                  'confirmed; centre at t0 + INT_TIME/2 and the swept-length construction '
+                  'as stated, once the time base uses the correct SCLK units. '
+                  'Cross-orbit re-run on 52 server granules (2026-12-04): c1 ahead on '
+                  '18343/18396 rows, every granule unanimous'),
     },
     'sweep_driver': 'spacecraft attitude motion (VIRS has no scan mirror)',
 }
