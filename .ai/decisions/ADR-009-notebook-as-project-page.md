@@ -22,7 +22,14 @@ need the same computation run on two surface models.
 ## Decision
 `notebooks/SPICE_MASCS.ipynb` **is** the project page. `make page` regenerates it from its
 jupytext pair, executes it, and publishes the result as `docs/index.html`; GitHub Pages
-serves `docs/` with Jekyll disabled.
+serves `docs/` with Jekyll disabled. The three steps are separate targets — `page-sync`
+(jupytext), `page-run` (execute), `page-html` (render) — because only the middle one needs
+kernels and data, and the page should be re-renderable from a committed notebook anywhere.
+
+The page is read, not run, so code cells are **collapsed by default** and outputs stay
+visible: `notebooks/templates/collapsible/` extends nbconvert's `lab` template with inline
+CSS and vanilla JS (per-cell toggle, show/hide all, choice remembered in the browser). No
+theme, no build step, no CDN — the published page stays one self-contained file.
 
 The notebook runs one footprint construction twice, so the two results differ by topography
 and nothing else:
@@ -31,6 +38,13 @@ and nothing else:
 |---|---|---|
 | A | `ELLIPSOID` | fidelity check against the delivered `TARGET_*_SET` |
 | B | `DSK/UNPRIORITIZED/SURFACES = "199"` | the update this project contributes |
+
+Five points draw a diamond, and the LBL stores five points, so both the delivered footprint
+and the modelled one are diamonds. What the instrument actually illuminated during `INT_TIME`
+is the union of the iFOV over the integration — a stadium. The page overlays it on both
+diamonds and publishes it as its own GeoJSON layer, because the difference is not a detail:
+the diamond covers 58% of the swept area (median 1.90 vs 3.28 km²) with the same centre, the
+same two extents and the same bounding box.
 
 The terrain model is **discovered, never hard-coded**: `MASCS_DSK` names the exact file if
 set, otherwise the cloned ESA tree in the repo is searched, then the cluster copy. When no
@@ -46,9 +60,16 @@ Each notebook owns a subfolder of `notebooks/output/`: two notebooks writing the
 `summary.json` is a reproducibility trap, and this one did happen.
 
 ## Resulting Specification
-- `make page` MUST regenerate `notebooks/SPICE_MASCS.ipynb` from `notebooks/SPICE_MASCS.py`,
-  execute it in place, and write `docs/index.html`. The `.py` is the source of truth; the
-  `.ipynb` is a build product that is committed so GitHub can render it.
+- `make page` MUST chain `page-sync` → `page-run` → `page-html`: regenerate
+  `notebooks/SPICE_MASCS.ipynb` from `notebooks/SPICE_MASCS.py`, execute it in place, and write
+  `docs/index.html`. The `.py` is the source of truth; the `.ipynb` is a build product that is
+  committed so GitHub can render it. `page-sync` and `page-html` MUST NOT need kernels or PDS
+  data, so the page can be re-rendered from a committed notebook on any machine.
+- `docs/index.html` MUST be rendered with the `collapsible` template
+  (`notebooks/templates/collapsible/`, passed via `--TemplateExporter.extra_template_basedirs`):
+  code cells collapsed by default, outputs always visible, a per-cell toggle and a
+  show/hide-all bar, the choice remembered in `localStorage`, everything expanded for print.
+  The template MUST add no dependency beyond nbconvert's own — no theme, no CDN, no build step.
 - `docs/.nojekyll` MUST exist. nbconvert output is self-contained HTML and must be served
   byte-for-byte; a Jekyll build would process it for no benefit.
 - The notebook MUST resolve kernels portably: `find_repo()` walking up from the working
@@ -63,6 +84,10 @@ Each notebook owns a subfolder of `notebooks/output/`: two notebooks writing the
 - The notebook MUST NOT use `spicefuncs.row_to_shape()` (it produces the instantaneous iFOV
   union, which is not what the product delivers). It does use `geometry_intersect` and
   `sis_footprint` — see Consequences for what that means for ADR-007.
+- The notebook MUST draw the swept iFOV — the convex hull of the FOV ring at `t0` and at
+  `t0 + T`, rings sampled every `HULL_RAY_STRIDE` rays, under 1 m off the true outline — over
+  the delivered and modelled diamonds, and MUST publish it as a `swept_footprints_<model>.geojson`
+  layer alongside the diamond layers.
 - Outputs go to `notebooks/output/SPICE_MASCS/` (gitignored), including a `summary.json`
   with every parameter used, so the numbers on the page can be traced.
 
@@ -88,6 +113,10 @@ Each notebook owns a subfolder of `notebooks/output/`: two notebooks writing the
 - Negative: `docs/index.html` (~0.6 MB, figures inlined) is a committed build product; it
   changes whenever the notebook is re-executed, so review diffs of it are noise.
 - Negative: the page is only as current as the last `make page`. Nothing enforces it.
+- Negative: the collapsible template hooks nbconvert's `lab` template by block name
+  (`html_head_css`, `footer_js`) and its cell classes (`jp-CodeCell`, `jp-Cell-inputWrapper`).
+  A nbconvert major that renames them yields a page with no toggles and no error — the
+  `mascs-code-toggle` grep is the tripwire.
 - **Flag for the human:** ADR-007's verification greps for `geometry_intersect` and expects
   no hits outside `.ai/decisions/`. `msgmascsgeo/spicefuncs.py` now has a second consumer of
   it — `sis_footprint()` — and the notebook has one (`measure()`). ADR-007 already plans to
@@ -98,20 +127,34 @@ Each notebook owns a subfolder of `notebooks/output/`: two notebooks writing the
   deletions ADR-007 requires.
 
 ## Verification
-- [ ] `make page PYTHON_INTERPRETER=$(which python)` → exits 0, writes `docs/index.html`
-- [ ] `grep -c 'data:image/png;base64' docs/index.html` → 3 or more (the figures are inlined)
-- [ ] `grep -c 'Traceback' docs/index.html` → 0 (the notebook executed clean)
-- [ ] `test -f docs/.nojekyll` → exit 0
-- [ ] `grep -n "furnsh" notebooks/SPICE_MASCS.py` → one hit, loading `DERIVED_METAKERNEL`; no
+Executed 2026-12-05 on this machine (conda env `datascience`), ellipsoid only — no terrain
+model here, so run B is exercised only by the `manual:` check below.
+
+- [x] `make page PYTHON_INTERPRETER=$(which python)` → exits 0, writes `docs/index.html`
+      (731 911 characters, 4 inlined PNGs)
+- [x] `make page-html` alone, with no kernels loaded and nothing executed → exits 0 and
+      rewrites `docs/index.html` from the committed notebook
+- [x] `grep -c 'data:image/png;base64' docs/index.html` → 4 (the figures are inlined)
+- [x] `grep -c 'Traceback' docs/index.html` → 0 (the notebook executed clean, 39 cells)
+- [x] `grep -c 'mascs-code-toggle' docs/index.html` → 5 (the collapsible template was used,
+      not the stock `lab` one)
+- [x] `test -f docs/.nojekyll` → exit 0
+- [x] `grep -n "furnsh" notebooks/SPICE_MASCS.py` → one hit, loading `DERIVED_METAKERNEL`; no
       literal kernel path is ever handed to SPICE
-- [ ] `grep -n "/home/" notebooks/SPICE_MASCS.py` → no hits (no user directories; the cluster
+- [x] `grep -n "/home/" notebooks/SPICE_MASCS.py` → no hits (no user directories; the cluster
       root survives only as a `find_dsk()` search candidate)
-- [ ] `python -c "import json;print(json.load(open('notebooks/output/SPICE_MASCS/summary.json'))['parameters']['surface_methods'])"`
-      → `['ELLIPSOID']` on a machine without the terrain model, `['ELLIPSOID', 'DSK/...']` with it
+- [x] `python -c "import json;print(json.load(open('notebooks/output/SPICE_MASCS/summary.json'))['parameters']['surface_methods'])"`
+      → `['ELLIPSOID']` here, `['ELLIPSOID', 'DSK/...']` with the terrain model
+- [x] `notebooks/output/SPICE_MASCS/swept_footprints_ellipsoid.geojson` exists, 421 rows;
+      the swept union is 3.28 km² median against the diamond's 1.90 km²
+- [x] the injected JS, run against a stub DOM (`deno`): 23/23 — one toggle per code cell,
+      collapsed by default, label and `aria-expanded` track the state, `In [ ]:` cells show no
+      count, show-all/hide-all persist, a stored preference is honoured on reload
 - [ ] `manual:` on the cluster — `MASCS_DSK=<path>/mercury_m*.bds make page` → the page shows
       run B, the centre-shift line, and the DSK-minus-ellipsoid table (altitude, incidence,
       emission, local solar time)
-- [ ] `manual:` open the published site → the notebook renders with figures, not as source
+- [ ] `manual:` open the published site → the notebook renders with figures, not as source,
+      and the code cells expand on click
 
 ## Waiver
 Overrides part of `00_CONSTRAINTS.md` → Forbidden Patterns:
@@ -127,4 +170,4 @@ never presented as the updated geometry: when the terrain model is absent the no
 so in the place where run B's numbers would be. The deliverable remains the DTM-corrected
 result.
 
-_Last updated: 2026-12-05 @ a1803c0_
+_Last updated: 2026-12-05 @ 05f7a25_

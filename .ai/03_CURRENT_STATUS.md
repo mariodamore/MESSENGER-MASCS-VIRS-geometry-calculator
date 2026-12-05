@@ -13,14 +13,16 @@
       (class-4 FIXED frame in the FK; `ckcov` -236620 = 0 s) — that kernel set must be
       found before those can be reproduced. See `.ai/UPDATE-FOV-REPRODUCTION.md`
       findings 4 and 6.
-- [ ] Project page (2026-12-05): `make page` regenerates `notebooks/SPICE_MASCS.ipynb` from
-      its jupytext pair, executes it and publishes `docs/index.html` (Jekyll disabled via
-      `docs/.nojekyll`); GitHub Pages just needs Settings → Pages → deploy from branch →
-      `/docs`. The notebook now resolves kernels portably (no `/lro3` path) and runs the same
-      `sis_footprint` construction twice — ELLIPSOID (reproduction, 0.145 km median per
-      delivered point) and DSK (the update). Built here on the ellipsoid only: **needs one
-      server run** `MASCS_DSK=<mercury_m*.bds> make page` to publish the DTM result.
-      ADR-009 records it, with the ellipsoid-as-baseline waiver scoped.
+- [ ] Project page (2026-12-05): `make page` (= `page-sync` jupytext → `page-run` execute →
+      `page-html` render) publishes `notebooks/SPICE_MASCS.ipynb` as `docs/index.html`, code
+      cells collapsed by default via the `collapsible` nbconvert template (inline CSS/JS, no
+      dependency); Jekyll off through `docs/.nojekyll`. Pages still needs Settings → Pages →
+      deploy from branch → `/docs`. Kernels resolve portably (no `/lro3` path) and one
+      `sis_footprint` construction runs twice — ELLIPSOID (reproduction, 0.145 km median per
+      delivered point) and DSK (the update) — over the swept-iFOV overlay. Built here on the
+      ellipsoid only: **needs one server run** `MASCS_DSK=<mercury_m*.bds> make page`.
+      ADR-009 records it, with the ellipsoid-as-baseline waiver scoped; ADR-010 the committed
+      MDIS basemap cutouts (`data/processed/mdis_basemap/`, 537 KB) the figures now draw on.
 - [ ] Human review of the nine `Proposed` ADRs (ADR-001..008 dated 2026-12-04, ADR-009 dated
       2026-12-05).
       ADR-001..007 are planning records, unverified. ADR-008 (kernel acquisition tool and run
@@ -36,9 +38,6 @@
 - [ ] Run `MASCS_DSK=<path>/mercury_m*.bds make page` on the server so the published page
       carries run B (DSK): centre shift, topography, incidence/emission change, local solar
       time. Locally the page prints "run B skipped" where those numbers go.
-- [ ] Both notebooks execute clean (update_reproduction: 47 cells, 0 errors; SPICE_MASCS:
-      36 cells, 0 errors, 3 figures). Each now writes its own folder under
-      `notebooks/output/` — they were both writing `summary.json` and clobbering each other.
 - [ ] Approve or amend ADR-002, then build `tests/`: Tier-1 kernel-free tests first, since
       they run on this machine today.
 - [ ] Get the DSK terrain model onto a path the tool can use: clone the ESA tree with
@@ -78,7 +77,9 @@
 - Fact: the delivered `TARGET_*_SET` footprint is the FOV swept over INT_TIME, not the
   instantaneous iFOV, and its c1/c2 order matches the SIS labels (sign test re-run
   2026-12-04 on 52 server granules: c1 ahead 18343/18396; the earlier "exchanged"
-  reading was inverted — same counts, opposite conclusion). Full analysis and next
+  reading was inverted — same counts, opposite conclusion). Five points draw a diamond, and
+  the diamond covers 58% of the swept union (median 1.90 vs 3.28 km²) — same centre, extents
+  and bounding box, minus the corners. Full analysis and next
   steps: `.ai/UPDATE-FOV-REPRODUCTION.md`. — Impact: high
 - Fact: the CDR's `SPECTRUM_UTC_TIME` has 1-second resolution, so `utc2et` of it and
   `scs2e` of `SPECTRUM_MET` differ by up to 1 s on this granule. After that quantisation
@@ -111,9 +112,5 @@
 - Debt: ADR-007 verifies deleting `geometry_intersect()` with a repo-wide grep, but
   `spicefuncs.sis_footprint()` (added 2026-12-04) and `notebooks/SPICE_MASCS.py` now call it
   too, so that check must be extended when ADR-007 lands. — Impact: medium
-- Debt: `docs/` now holds the generated page (`index.html`, `.nojekyll`) next to the inert
-  cookiecutter Sphinx skeleton (`conf.py`, `*.rst`), which is still never built. Works, but a
-  build product and a doc source share a folder; moving the skeleton out is a one-commit fix.
-  — Impact: low
 
-_Last updated: 2026-12-05 @ a1803c0_
+_Last updated: 2026-12-05 @ 05f7a25_
