@@ -1,4 +1,5 @@
-.PHONY: clean data lint requirements sync_data_to_s3 sync_data_from_s3 page
+.PHONY: clean data lint requirements sync_data_to_s3 sync_data_from_s3 page page-sync \
+page-run page-html
 
 #################################################################################
 # GLOBALS                                                                       #
@@ -61,16 +62,32 @@ endif
 test_environment:
 	$(PYTHON_INTERPRETER) test_environment.py
 
-## Build the project page: execute the example notebook and publish it as docs/index.html
+## Build the whole project page: jupytext -> execute -> docs/index.html.
 ## Run it where the ESA DSK terrain model lives to include the DTM result; without the DSK
 ## the notebook runs the ellipsoid reproduction only and says so on the page.
 ## Requires jupytext + nbconvert (the conda env used for the notebooks).
-page:
-	$(PYTHON_INTERPRETER) -m jupytext --to ipynb --output notebooks/SPICE_MASCS.ipynb notebooks/SPICE_MASCS.py
-	$(PYTHON_INTERPRETER) -m jupyter nbconvert --to notebook --execute --inplace notebooks/SPICE_MASCS.ipynb
-	$(PYTHON_INTERPRETER) -m jupyter nbconvert --to html --output-dir docs --output index.html notebooks/SPICE_MASCS.ipynb
-	@echo "wrote docs/index.html"
+page: page-sync page-run page-html
 	@echo "GitHub Pages: Settings > Pages > Source 'Deploy from a branch' > /docs (branch develop or main)"
+
+## notebooks/SPICE_MASCS.py is the source, the .ipynb its build product: convert with jupytext.
+## No execution, so it needs neither kernels nor data.
+page-sync:
+	$(PYTHON_INTERPRETER) -m jupytext --to ipynb --output notebooks/SPICE_MASCS.ipynb notebooks/SPICE_MASCS.py
+
+## Execute the example notebook in place, capturing outputs into the .ipynb.
+## Needs the PDS granule and the SPICE kernels; add MASCS_DSK=/path/to/mercury_m005.bds to
+## the environment to run the DTM comparison too.
+page-run:
+	$(PYTHON_INTERPRETER) -m jupyter nbconvert --to notebook --execute --inplace notebooks/SPICE_MASCS.ipynb
+
+## Render docs/index.html from the executed notebook, with collapsible code cells
+## (notebooks/templates/collapsible: nbconvert's lab template plus inline CSS/JS).
+## Does not execute, so the page can be rebuilt from a committed notebook anywhere.
+page-html:
+	$(PYTHON_INTERPRETER) -m jupyter nbconvert --to html --template collapsible \
+		--TemplateExporter.extra_template_basedirs=$(PROJECT_DIR)/notebooks/templates \
+		--output-dir docs --output index.html notebooks/SPICE_MASCS.ipynb
+	@echo "wrote docs/index.html ($$(du -h docs/index.html | cut -f1))"
 
 #################################################################################
 # PROJECT RULES                                                                 #
