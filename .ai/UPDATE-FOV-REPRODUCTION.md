@@ -7,12 +7,14 @@ understand the residual". Everything below was measured, not assumed. Continue f
 ## Where the work lives
 
 - `notebooks/SPICE_MASCS_update_reproduction.py` — jupytext percent notebook, the
-  reproducible artefact. Executes with the conda env `datascience`
-  (`/home/kidpixo/miniconda3/envs/datascience/bin/python`), ~90 s for the 421-row granule.
-  Writes `notebooks/output/` (gitignored): executed notebook, `comparison.csv` (per row),
-  `summary.json` (run parameters + every number quoted below), three GeoJSON layers
-  (`cdr_footprints`, `model_footprints` = true swept hull, `diamond_footprints` = the
-  construction that matches the delivered data) for QGIS overlay.
+  reproducible artefact. Executes with the conda env `mertis`
+  (`/home/damo_ma/.conda/envs/mertis/bin/python`, needs
+  `PATH=/home/damo_ma/.conda/envs/mertis/bin:$PATH` for the kernelspec), ~90 s for
+  the 421-row granule. Writes `notebooks/output/` (gitignored): executed notebook,
+  `comparison.csv` (per row), `summary.json` (run parameters + every number quoted
+  below), three GeoJSON layers (`cdr_footprints`, `model_footprints` = true swept
+  hull, `diamond_footprints` = the construction that matches the delivered data) for
+  QGIS overlay.
 - Commits: `62bc7a1` (notebook), `3c4e207` (SIS cross-check). Branch `develop`, **never
   push** — the human pushes.
 - Scratchpad analysis scripts (session-local, not in the repo): epoch scan, per-row
@@ -75,19 +77,63 @@ Measured facts on the bundled granule:
    (sweep + instantaneous width)/2 along the displacement, centred on bore(t+INT_TIME),
    matches all five points to a pure translation of 0.33 km median (0.61 km mean) —
    identical at every point, i.e. a timing difference, not a geometry difference.
-4. **Per-row time-correction fit** (minimise |CDR centre − bore(ET+δ)|): δ = 1.20 s
-   mean with ~0.28 s amplitude at the 4-row (co-add) period; residual after the
-   correction: σ 0.055 km along the sweep, 0.24 km across (timing cannot move a point
-   across the sweep). This fit is now understood as an artefact of finding 5 — do not
-   chase the 4-row structure further; the swap explains it.
-5. **The delivered c1/c2 are EXCHANGED relative to the SIS labels.** Translation-
-   independent sign test on 420 rows with measurable sweep: delivered c1 is behind the
-   centre along the sweep on 419/420 (SIS: c1 is the lead corner, predicts ~0/420);
-   delivered c2 ahead on 419/420 (SIS predicts ~all). Confirmed also against the
-   ground-track direction (0/420 vs 420/420). Everything else — swept-length
-   construction, midpoint centre, port-left convention — matches the SIS.
-   Consequence for reproduction: to match the delivered fields, assign modelled
-   *trailing* edge to index 1 and *leading* edge to index 2.
+4. ~~**Per-row time-correction fit**~~ — EXPLAINED 2026-12-04 (second session): the δ
+   fit and its 4-row structure were artefacts of a **units bug in the time base**.
+   `SPECTRUM_SUBSECONDS` is milliseconds (per `virsvd.fmt`), but MESSENGER SCLK
+   field 2 is **microseconds** (`messenger_2548.tsc`: `SCLK01_MODULI = (2^28, 1e6)`).
+   Building the SCLK string as `MET + sub/1000` (the notebook's and this file's
+   original recipe) puts milliseconds into the microsecond slot — at most 1 ms of real
+   time — so every row was effectively timed at the whole second, truncating up to
+   1 s of the true tag. With the correct conversion (`'1/MET.000ms*1000 us'`),
+   the 4-row sawtooth vanishes completely and the delivered centre lands at
+   **t_start + INT_TIME/2** — the SIS midpoint rule (finding 6).
+5. ~~The delivered c1/c2 are EXCHANGED relative to the SIS labels~~ — REVERSED
+   2026-12-04 (server run): the delivered c1/c2 order MATCHES the SIS. The 2026-12-04
+   session measured the right counts with an inverted reading. Re-measured with the
+   notebook's exact code path (bundled granule, 420 rows with sweep >= 0.3 km):
+   delivered c1 is *ahead* of the centre along the sweep on 419/420, c2 ahead on
+   1/420 — which is what the SIS predicts (c1 = uprange/lead). Ground-track vote
+   395/25 agrees. Independently confirmed geometrically: delivered c1 lies beyond the
+   end-of-window boresight bore(t+INT_TIME) along the sweep on 419/420 rows
+   (mean +1.71 km ≈ half the swept length); c2 beyond it on 2/420. The printed
+   conclusion in `notebooks/SPICE_MASCS_update_reproduction.py` still carries the old
+   reading and needs the one-line correction. Consequence for reproduction: **no**
+   reordering is needed — modelled lead edge -> index 1, trailing edge -> index 2,
+   as the SIS says.
+5. **~~The delivered c1/c2 are EXCHANGED relative to the SIS labels~~ — REVERSED
+   2026-12-04 (server run): the delivered c1/c2 order MATCHES the SIS.** The 2026-12-04
+   session measured the right counts with an inverted reading. Re-measured with the
+   notebook's exact code path (bundled granule, 420 rows with sweep >= 0.3 km):
+   delivered c1 is *ahead* of the centre along the sweep on 419/420, c2 ahead on
+   1/420 — which is what the SIS predicts (c1 = uprange/lead). Ground-track vote
+   395/25 agrees. Independently confirmed geometrically: delivered c1 lies beyond the
+   end-of-window boresight bore(t+INT_TIME) along the sweep on 419/420 rows
+   (mean +1.71 km ≈ half the swept length); c2 beyond it on 2/420. The printed
+   conclusion in `notebooks/SPICE_MASCS_update_reproduction.py` still carries the old
+   reading and needs the one-line correction. Consequence for reproduction: **no**
+   reordering is needed — modelled lead edge -> index 1, trailing edge -> index 2,
+   as the SIS says.
+
+6. **The original pipeline's recipe, found (2026-12-04, second session).** With the
+   corrected time base (finding 4) the "translation" disappears entirely: the delivered
+   footprint is
+   `centre = bore(t0 + T/2)`, `c1 = bore(t0 + T)`, `c2 = bore(t0)`,
+   `c3/c4 = centre ± (iFOV width at t0+T/2)/2` perpendicular to the sweep — the SIS
+   construction, verbatim. On the bundled granule the model now hits **all five
+   delivered points to 0.149 km median** (was 0.325 km median + a systematic slide
+   before). The residual is a mix of the 1 s SCLK quantisation of `t0` and topography
+   (the model is on the ellipsoid).
+   **Cross-epoch check** (same recipe, no fitting): orb 11198 (2011) ~0.38 km, ob4
+   14311 (2014, nadir) ~0.62 km — good. ob2 13038/13047 (2013) and ob3 14062 (2014)
+   miss by thousands of km: these are off-nadir/pointing-maneuver granules, and in the
+   FK `MSGR_MASCS_VIRS` is a **class-4 FIXED frame bolted to the spacecraft bus**
+   (`msgr_v231.tf` line 1613+; the IK adds no pivot). No MESSENGER mission CK carries
+   MASCS pivot-platform attitude (`ckcov` on -236620: 0 s of coverage in every CK,
+   including the working 2011 ones), so the original DDR pipeline must have used an
+   attitude source outside `messsp_1000` for those epochs. Until that kernel set is
+   found (JHU/APL MESSENGER SPICE pages, or a `mascs_*.bc` from the mission team),
+   the reproduction is only valid for parked-platform (nadir) observations — which is
+   what all `orb` granules and the tested ob4 one are.
 
 ## Surface model
 
@@ -100,36 +146,93 @@ much of the residual is topography — expect the across-sweep σ 0.24 km floor 
 
 ## Next steps
 
-1. **Cross-orbit confirmation of the c1/c2 swap** (the open question — is it systematic
-   or orbit/attitude-configuration specific?). On the server, run the notebook's sign
-   test over the granules in
-   `~/Documents/work/programs/mascs_europlanet/mascs_pg_data_recover/data/`: 3 `orb`
-   granules from 2011-04..06 and 10 `ob2..ob5` granules from 2012-2015. Their kernels
-   per `.lbl` NOTE are `msgr20XX_MM_DD.bc` CKs + `messenger_2548.tsc` +
-   `msgr_20040803_20150430_od431sc_2.bsp` + `pck00010_MSGR_v21.tpc` +
-   `msgr_mascs_v100.ti` + `msgr_v231.tf` + `msgr_dyn_v600.tf` — all present in a full
-   `messsp_1000` tree. Expectation if the swap is systematic: c1 behind / c2 ahead on
-   ~100% of rows in every granule, regardless of orbit direction; if it tracks
-   spacecraft flight direction instead, some granules will vote the other way. Report
-   per-granule counts, not just totals.
-2. **Quantify the translation** across granules: after the diamond construction, is the
-   ~0.33 km median translation constant, or does it scale with altitude / sweep?
-   `comparison.csv` has per-row numbers to compare against.
-3. **Decide the library contract**: if the swap is systematic, the package's footprint
-   output needs a documented choice — follow the SIS labels (self-consistent) or the
-   delivered data (comparable to the archive). This belongs in ADR-004 (input contract)
-   or a new ADR; raise it with the human, do not decide silently.
-4. **Fix `row_to_shape` defects or let ADR-007 delete it**: the `int_time` read bug and
+1. ~~Cross-orbit confirmation of the c1/c2 swap~~ — DONE 2026-12-04 on the server
+   (`/lro3/mess_damo/mascs_pg_data_recover/messmas_2001`, 52 `virsvd` granules:
+   21 ob2, 13 ob3, 1 ob4, 17 orb; kernels from the local
+   `/lro3/mess_damo/messsp_1000` tree via DSK-free derived metakernels, run with the
+   `mertis` conda env). Result: delivered c1 ahead of the centre along the sweep on
+   18343/18396 rows (99.7%) across *every* granule, c2 ahead on 53 — the delivered
+   order matches the SIS everywhere, orbit direction and mission phase regardless.
+   Per-granule counts and scripts: `.ai/archive/2026-12-04-sign-test-scripts/`
+   (`sign_test_run.log`, `sign_test_results.json`). The original finding 5 is reversed;
+   see finding 5 above.
+2. ~~**Correct the notebook's printed conclusion**~~ — DONE 2026-12-04: the sign-test
+   markdown and print cells of `SPICE_MASCS_update_reproduction.py` now state that the
+   delivered c1/c2 match the SIS, and `summary.json`'s `sis_construction.found` says so.
+   Re-executed on the server with the `mertis` env (jupytext, kernels via
+   `/tmp/spice_kernels_messenger` -> `/lro3/mess_damo/messsp_1000/data`): 46 cells,
+   0 errors; `notebooks/output/` holds the executed notebook, `comparison.csv`,
+   `summary.json`, the three GeoJSON layers and the derived metakernel. The
+   modelled − delivered numbers reproduce the recorded ones (+0.066 km along mean,
+   0.060 interior median, +0.012 across).
+3. ~~**Quantify the translation**~~ — DONE 2026-12-04 (second session), superseded by
+   findings 4 and 6: the translation was an artefact of the time-base units bug, not a
+   property of the delivered data.
+4. ~~**Update the notebook to the corrected time base**~~ — DONE 2026-12-04 (third
+   session): `SPICE_MASCS_update_reproduction.py` now uses `spicefuncs.spectrum_et`
+   (partition parsed from the LBL) and the `sis_footprint` recipe via the `diamond()`
+   wrapper; re-executed with the `mertis` env: 47 cells, 0 errors; the diamond-vs-CDR
+   median is 0.145–0.152 km per point (mean ~0.30 km) as predicted. The legacy
+   `SPICE_MASCS.py` was repaired the same day and also executes clean (56 cells,
+   0 errors): SPARE columns dropped by prefix, one explicit DSK-free metakernel
+   (`extras/mk_local/msgr_2011_v10.tm`), ELLIPSOID method, `getfov` unpacking fixed,
+   per-row ET from `spectrum_et`, `msgmascsgeo` put on `sys.path` via a repo-walk
+   (same `find_repo` pattern as the reproduction notebook). Executed notebooks and
+   artefacts are in `notebooks/output/`. The investigation scripts behind this item
+   are in `.ai/archive/2026-12-04-sign-test-scripts/` (`delta_fit*.py`,
+   `timebase_test.py`, `pipeline_test.py`).
+5. **Find the MASCS pivot attitude source** for the ob2/ob3 off-nadir granules (see
+   finding 6): JHU/APL MESSENGER SPICE kernel pages, or ask the MASCS team. Until then,
+   restrict reproduction claims to nadir (parked-platform) granules and note the
+   limitation in ADR-004.
+   RE-CHECKED 2026-12-04 (third session, position test, not just sign): with the
+   corrected time base (partition from the LBL, ms→µs SCLK string) and the proven
+   binary offsets (TARGET_*_SET at bytes 10311/10351 as 5×`>f8`), ob4 14311 (parked
+   platform, 2014) reproduces to **0.58–0.63 km median on all five points** — the
+   recipe holds at the end of the mission with the monthly CKs. ob2 granules still
+   miss by thousands of km (13047: ~14 800 km; 13038: ~3 600 km mean / 2–4 km
+   median on the minority of rows where the boresight happens to stay on the disk),
+   and the boresight-vs-nadir angle is ~0.4° while the delivered centre sits on the
+   other side of the planet — a **position** failure, not a shape or timing one.
+   The ob2 LBL NOTE lists only the standard monthly bus CKs, and the CK labels say
+   "spacecraft bus and solar panels" only. The original pipeline must have had an
+   attitude source outside `messsp_1000` for those epochs (a `mascs_*.bc`, or
+   pivot angles from the mission team). Script:
+   `.ai/archive/2026-12-04-sign-test-scripts/ob2_position_check.py`.
+   Two reader traps hit on the way (both in `03_CURRENT_STATUS.md`): the fiona/ogr
+   PDS reader silently drops the trailing wide columns (`TARGET_*_SET`) on these
+   recovered granules, and the shipped `virsvd.fmt` `START_BYTE` values are wrong
+   (they read as a 5.2 MB row) — use the archived script's fixed offsets.
+6. **Decide the library contract**: SIS labels and delivered data agree on corner
+   order; the time base must be the millisecond-into-microsecond SCLK string (trap
+   recorded in `03_CURRENT_STATUS.md`). ADR-004 needs both.
+7. **Fix `row_to_shape` defects or let ADR-007 delete it**: the `int_time` read bug and
    the no-op refinement are recorded in `03_CURRENT_STATUS.md`; the swept-footprint
    construction above is the reference implementation for whatever replaces it.
+
+## Server environment notes (2026-12-04)
+
+- Conda envs: `mertis` (`/home/damo_ma/.conda/envs/mertis`) has spiceypy 8.3.0 +
+  numpy/pandas and ran everything; `datascience` on this machine has no spiceypy.
+- Kernels: `/lro3/mess_damo/messsp_1000/data` (full PDS `messsp_1000` tree, monthly
+  CKs `msgr_YYYYMM_vNN.bc`, `od431sc_2` SPK, `pck00010_msgr_v23.tpc`,
+  `messenger_2548.tsc`). Derived DSK-free metakernels live in
+  `extras/mk_local/` (generated, not archived — regenerate with the archived
+  `mk_local.py`). The `mk_mod` metakernels additionally load `msgr_mdis_gm*.bc`
+  (MDIS attitude); it did not change the sign-test results, but note it when comparing
+  against metakernels that omit it.
+- The server copy of the bundled granule also exists under
+  `/lro3/mess_damo/mascs_pg_data_recover/messmas_2001/data/ddr/orb/virs/mascs20110812/vis/`
+  — same binary layout as the V1 CDR-cal bundle.
 
 ## Verification commands
 
 ```bash
-cd notebooks && /home/kidpixo/miniconda3/envs/datascience/bin/python -m jupytext \
+cd notebooks && PATH=/home/damo_ma/.conda/envs/mertis/bin:$PATH \
+  /home/damo_ma/.conda/envs/mertis/bin/python -m jupytext \
   --to notebook --execute --output output/SPICE_MASCS_update_reproduction.ipynb \
   SPICE_MASCS_update_reproduction.py
 # exit 0, 0 error cells; artifacts land in notebooks/output/
 ```
 
-_Last updated: 2026-12-04 @ 3c4e207_
+_Last updated: 2026-12-04 @ 0e565bc_

@@ -1,0 +1,834 @@
+[
+ {
+  "granule": "virsvd_ob2_13038_031409",
+  "rel": "data/ddr/ob2/virs/mascs20130207/vis/virsvd_ob2_13038_031409.lbl",
+  "metakernel": "msgr_2013_v06.tm",
+  "n_rows": 41,
+  "n_voted": 7,
+  "c1_ahead": 7,
+  "c2_ahead": 0,
+  "c1_gt": 3,
+  "c2_gt": 4,
+  "int_time": [
+   2.0
+  ],
+  "sweep_mean": 206.8327929061223,
+  "seconds": 0.15121013624593616
+ },
+ {
+  "granule": "virsvd_ob2_13038_111353",
+  "rel": "data/ddr/ob2/virs/mascs20130207/vis/virsvd_ob2_13038_111353.lbl",
+  "metakernel": "msgr_2013_v06.tm",
+  "n_rows": 41,
+  "n_voted": 7,
+  "c1_ahead": 7,
+  "c2_ahead": 0,
+  "c1_gt": 3,
+  "c2_gt": 4,
+  "int_time": [
+   2.0
+  ],
+  "sweep_mean": 205.35819605317832,
+  "seconds": 0.1436978760175407
+ },
+ {
+  "granule": "virsvd_ob2_13047_003140",
+  "rel": "data/ddr/ob2/virs/mascs20130216/vis/virsvd_ob2_13047_003140.lbl",
+  "metakernel": "msgr_2013_v06.tm",
+  "n_rows": 1501,
+  "n_voted": 1501,
+  "c1_ahead": 1501,
+  "c2_ahead": 0,
+  "c1_gt": 1454,
+  "c2_gt": 47,
+  "int_time": [
+   1.0
+  ],
+  "sweep_mean": 1.8665223043304622,
+  "seconds": 0.9012698987498879
+ },
+ {
+  "granule": "virsvd_ob2_13047_010312",
+  "rel": "data/ddr/ob2/virs/mascs20130216/vis/virsvd_ob2_13047_010312.lbl",
+  "metakernel": "msgr_2013_v06.tm",
+  "n_rows": 314,
+  "n_voted": 313,
+  "c1_ahead": 312,
+  "c2_ahead": 1,
+  "c1_gt": 273,
+  "c2_gt": 40,
+  "int_time": [
+   2.0
+  ],
+  "sweep_mean": 6.224970084679858,
+  "seconds": 0.2887202128767967
+ },
+ {
+  "granule": "virsvd_ob2_13047_011512",
+  "rel": "data/ddr/ob2/virs/mascs20130216/vis/virsvd_ob2_13047_011512.lbl",
+  "metakernel": "msgr_2013_v06.tm",
+  "n_rows": 63,
+  "n_voted": 63,
+  "c1_ahead": 63,
+  "c2_ahead": 0,
+  "c1_gt": 0,
+  "c2_gt": 63,
+  "int_time": [
+   1.0
+  ],
+  "sweep_mean": 0.7071668627956565,
+  "seconds": 0.17428367305547
+ },
+ {
+  "granule": "virsvd_ob2_13047_011644",
+  "rel": "data/ddr/ob2/virs/mascs20130216/vis/virsvd_ob2_13047_011644.lbl",
+  "metakernel": "msgr_2013_v06.tm",
+  "n_rows": 449,
+  "n_voted": 449,
+  "c1_ahead": 449,
+  "c2_ahead": 0,
+  "c1_gt": 449,
+  "c2_gt": 0,
+  "int_time": [
+   2.0
+  ],
+  "sweep_mean": 4.326767912982396,
+  "seconds": 0.34742343705147505
+ },
+ {
+  "granule": "virsvd_ob2_13047_013349",
+  "rel": "data/ddr/ob2/virs/mascs20130216/vis/virsvd_ob2_13047_013349.lbl",
+  "metakernel": "msgr_2013_v06.tm",
+  "n_rows": 238,
+  "n_voted": 238,
+  "c1_ahead": 237,
+  "c2_ahead": 1,
+  "c1_gt": 223,
+  "c2_gt": 15,
+  "int_time": [
+   2.0
+  ],
+  "sweep_mean": 3.8017212993930953,
+  "seconds": 0.252940041013062
+ },
+ {
+  "granule": "virsvd_ob2_13047_015058",
+  "rel": "data/ddr/ob2/virs/mascs20130216/vis/virsvd_ob2_13047_015058.lbl",
+  "metakernel": "msgr_2013_v06.tm",
+  "n_rows": 79,
+  "n_voted": 39,
+  "c1_ahead": 38,
+  "c2_ahead": 1,
+  "c1_gt": 13,
+  "c2_gt": 26,
+  "int_time": [
+   1.0
+  ],
+  "sweep_mean": 0.34482883225726685,
+  "seconds": 0.16283180518075824
+ },
+ {
+  "granule": "virsvd_ob2_13047_015251",
+  "rel": "data/ddr/ob2/virs/mascs20130216/vis/virsvd_ob2_13047_015251.lbl",
+  "metakernel": "msgr_2013_v06.tm",
+  "n_rows": 317,
+  "n_voted": 317,
+  "c1_ahead": 316,
+  "c2_ahead": 1,
+  "c1_gt": 316,
+  "c2_gt": 1,
+  "int_time": [
+   2.0
+  ],
+  "sweep_mean": 2.8436949826065963,
+  "seconds": 0.28093164321035147
+ },
+ {
+  "granule": "virsvd_ob2_13047_021533",
+  "rel": "data/ddr/ob2/virs/mascs20130216/vis/virsvd_ob2_13047_021533.lbl",
+  "metakernel": "msgr_2013_v06.tm",
+  "n_rows": 163,
+  "n_voted": 163,
+  "c1_ahead": 162,
+  "c2_ahead": 1,
+  "c1_gt": 163,
+  "c2_gt": 0,
+  "int_time": [
+   2.0
+  ],
+  "sweep_mean": 0.4371955999365217,
+  "seconds": 0.21431787498295307
+ },
+ {
+  "granule": "virsvd_ob2_13047_060259",
+  "rel": "data/ddr/ob2/virs/mascs20130216/vis/virsvd_ob2_13047_060259.lbl",
+  "metakernel": "msgr_2013_v06.tm",
+  "n_rows": 62,
+  "n_voted": 56,
+  "c1_ahead": 51,
+  "c2_ahead": 5,
+  "c1_gt": 42,
+  "c2_gt": 14,
+  "int_time": [
+   1.0
+  ],
+  "sweep_mean": 19.61453942319989,
+  "seconds": 0.16378017980605364
+ },
+ {
+  "granule": "virsvd_ob2_13047_060431",
+  "rel": "data/ddr/ob2/virs/mascs20130216/vis/virsvd_ob2_13047_060431.lbl",
+  "metakernel": "msgr_2013_v06.tm",
+  "n_rows": 586,
+  "n_voted": 583,
+  "c1_ahead": 582,
+  "c2_ahead": 1,
+  "c1_gt": 508,
+  "c2_gt": 76,
+  "int_time": [
+   2.0
+  ],
+  "sweep_mean": 0.8494861974427199,
+  "seconds": 0.42376208398491144
+ },
+ {
+  "granule": "virsvd_ob2_13047_064615",
+  "rel": "data/ddr/ob2/virs/mascs20130216/vis/virsvd_ob2_13047_064615.lbl",
+  "metakernel": "msgr_2013_v06.tm",
+  "n_rows": 394,
+  "n_voted": 394,
+  "c1_ahead": 394,
+  "c2_ahead": 0,
+  "c1_gt": 381,
+  "c2_gt": 13,
+  "int_time": [
+   2.0
+  ],
+  "sweep_mean": 4.168752554189534,
+  "seconds": 0.33877650275826454
+ },
+ {
+  "granule": "virsvd_ob2_13047_083237",
+  "rel": "data/ddr/ob2/virs/mascs20130216/vis/virsvd_ob2_13047_083237.lbl",
+  "metakernel": "msgr_2013_v06.tm",
+  "n_rows": 54,
+  "n_voted": 54,
+  "c1_ahead": 54,
+  "c2_ahead": 0,
+  "c1_gt": 54,
+  "c2_gt": 0,
+  "int_time": [
+   1.0
+  ],
+  "sweep_mean": 1.2550179678413325,
+  "seconds": 0.16479970701038837
+ },
+ {
+  "granule": "virsvd_ob2_13047_084000",
+  "rel": "data/ddr/ob2/virs/mascs20130216/vis/virsvd_ob2_13047_084000.lbl",
+  "metakernel": "msgr_2013_v06.tm",
+  "n_rows": 1107,
+  "n_voted": 1107,
+  "c1_ahead": 1107,
+  "c2_ahead": 0,
+  "c1_gt": 1107,
+  "c2_gt": 0,
+  "int_time": [
+   1.0
+  ],
+  "sweep_mean": 0.8197171285351694,
+  "seconds": 0.6864481819793582
+ },
+ {
+  "granule": "virsvd_ob2_13047_090318",
+  "rel": "data/ddr/ob2/virs/mascs20130216/vis/virsvd_ob2_13047_090318.lbl",
+  "metakernel": "msgr_2013_v06.tm",
+  "n_rows": 810,
+  "n_voted": 810,
+  "c1_ahead": 810,
+  "c2_ahead": 0,
+  "c1_gt": 810,
+  "c2_gt": 0,
+  "int_time": [
+   2.0
+  ],
+  "sweep_mean": 0.8895893110356242,
+  "seconds": 0.541573298163712
+ },
+ {
+  "granule": "virsvd_ob2_13047_093354",
+  "rel": "data/ddr/ob2/virs/mascs20130216/vis/virsvd_ob2_13047_093354.lbl",
+  "metakernel": "msgr_2013_v06.tm",
+  "n_rows": 517,
+  "n_voted": 517,
+  "c1_ahead": 517,
+  "c2_ahead": 0,
+  "c1_gt": 517,
+  "c2_gt": 0,
+  "int_time": [
+   2.0
+  ],
+  "sweep_mean": 0.5668232873152192,
+  "seconds": 0.4045666418969631
+ },
+ {
+  "granule": "virsvd_ob2_13047_142043",
+  "rel": "data/ddr/ob2/virs/mascs20130216/vis/virsvd_ob2_13047_142043.lbl",
+  "metakernel": "msgr_2013_v06.tm",
+  "n_rows": 236,
+  "n_voted": 235,
+  "c1_ahead": 233,
+  "c2_ahead": 2,
+  "c1_gt": 211,
+  "c2_gt": 25,
+  "int_time": [
+   2.0
+  ],
+  "sweep_mean": 6.162428250903102,
+  "seconds": 0.25570611003786325
+ },
+ {
+  "granule": "virsvd_ob2_13047_143742",
+  "rel": "data/ddr/ob2/virs/mascs20130216/vis/virsvd_ob2_13047_143742.lbl",
+  "metakernel": "msgr_2013_v06.tm",
+  "n_rows": 75,
+  "n_voted": 46,
+  "c1_ahead": 46,
+  "c2_ahead": 0,
+  "c1_gt": 5,
+  "c2_gt": 41,
+  "int_time": [
+   1.0
+  ],
+  "sweep_mean": 0.4241415105011267,
+  "seconds": 0.1619742549955845
+ },
+ {
+  "granule": "virsvd_ob2_13047_143929",
+  "rel": "data/ddr/ob2/virs/mascs20130216/vis/virsvd_ob2_13047_143929.lbl",
+  "metakernel": "msgr_2013_v06.tm",
+  "n_rows": 93,
+  "n_voted": 93,
+  "c1_ahead": 93,
+  "c2_ahead": 0,
+  "c1_gt": 77,
+  "c2_gt": 16,
+  "int_time": [
+   2.0
+  ],
+  "sweep_mean": 6.797402311696545,
+  "seconds": 0.17906017322093248
+ },
+ {
+  "granule": "virsvd_ob2_13047_144621",
+  "rel": "data/ddr/ob2/virs/mascs20130216/vis/virsvd_ob2_13047_144621.lbl",
+  "metakernel": "msgr_2013_v06.tm",
+  "n_rows": 651,
+  "n_voted": 609,
+  "c1_ahead": 609,
+  "c2_ahead": 0,
+  "c1_gt": 581,
+  "c2_gt": 29,
+  "int_time": [
+   2.0
+  ],
+  "sweep_mean": 3.46301017882551,
+  "seconds": 0.4435313632711768
+ },
+ {
+  "granule": "virsvd_ob3_14062_011331",
+  "rel": "data/ddr/ob3/virs/mascs20140303/vis/virsvd_ob3_14062_011331.lbl",
+  "metakernel": "msgr_2014_v04.tm",
+  "n_rows": 75,
+  "n_voted": 75,
+  "c1_ahead": 75,
+  "c2_ahead": 0,
+  "c1_gt": 75,
+  "c2_gt": 0,
+  "int_time": [
+   2.0
+  ],
+  "sweep_mean": 2.213172718407563,
+  "seconds": 0.1765327900648117
+ },
+ {
+  "granule": "virsvd_ob3_14062_011634",
+  "rel": "data/ddr/ob3/virs/mascs20140303/vis/virsvd_ob3_14062_011634.lbl",
+  "metakernel": "msgr_2014_v04.tm",
+  "n_rows": 508,
+  "n_voted": 507,
+  "c1_ahead": 507,
+  "c2_ahead": 0,
+  "c1_gt": 495,
+  "c2_gt": 12,
+  "int_time": [
+   1.0
+  ],
+  "sweep_mean": 1.6048301550552757,
+  "seconds": 0.39119251910597086
+ },
+ {
+  "granule": "virsvd_ob3_14062_014703",
+  "rel": "data/ddr/ob3/virs/mascs20140303/vis/virsvd_ob3_14062_014703.lbl",
+  "metakernel": "msgr_2014_v04.tm",
+  "n_rows": 961,
+  "n_voted": 961,
+  "c1_ahead": 961,
+  "c2_ahead": 0,
+  "c1_gt": 858,
+  "c2_gt": 103,
+  "int_time": [
+   1.0
+  ],
+  "sweep_mean": 3.116189035728289,
+  "seconds": 0.6053543258458376
+ },
+ {
+  "granule": "virsvd_ob3_14062_070009",
+  "rel": "data/ddr/ob3/virs/mascs20140303/vis/virsvd_ob3_14062_070009.lbl",
+  "metakernel": "msgr_2014_v04.tm",
+  "n_rows": 399,
+  "n_voted": 288,
+  "c1_ahead": 288,
+  "c2_ahead": 0,
+  "c1_gt": 81,
+  "c2_gt": 207,
+  "int_time": [
+   2.0
+  ],
+  "sweep_mean": 1.0617789734282532,
+  "seconds": 0.30870088608935475
+ },
+ {
+  "granule": "virsvd_ob3_14062_082434",
+  "rel": "data/ddr/ob3/virs/mascs20140303/vis/virsvd_ob3_14062_082434.lbl",
+  "metakernel": "msgr_2014_v04.tm",
+  "n_rows": 319,
+  "n_voted": 319,
+  "c1_ahead": 318,
+  "c2_ahead": 1,
+  "c1_gt": 315,
+  "c2_gt": 4,
+  "int_time": [
+   2.0
+  ],
+  "sweep_mean": 1.3377591024893691,
+  "seconds": 0.29846450919285417
+ },
+ {
+  "granule": "virsvd_ob3_14062_084724",
+  "rel": "data/ddr/ob3/virs/mascs20140303/vis/virsvd_ob3_14062_084724.lbl",
+  "metakernel": "msgr_2014_v04.tm",
+  "n_rows": 774,
+  "n_voted": 774,
+  "c1_ahead": 774,
+  "c2_ahead": 0,
+  "c1_gt": 774,
+  "c2_gt": 0,
+  "int_time": [
+   2.0
+  ],
+  "sweep_mean": 1.8482573373627431,
+  "seconds": 0.5349304480478168
+ },
+ {
+  "granule": "virsvd_ob3_14062_091640",
+  "rel": "data/ddr/ob3/virs/mascs20140303/vis/virsvd_ob3_14062_091640.lbl",
+  "metakernel": "msgr_2014_v04.tm",
+  "n_rows": 661,
+  "n_voted": 661,
+  "c1_ahead": 661,
+  "c2_ahead": 0,
+  "c1_gt": 649,
+  "c2_gt": 12,
+  "int_time": [
+   1.0
+  ],
+  "sweep_mean": 1.3517708250598557,
+  "seconds": 0.4768790490925312
+ },
+ {
+  "granule": "virsvd_ob3_14062_094452",
+  "rel": "data/ddr/ob3/virs/mascs20140303/vis/virsvd_ob3_14062_094452.lbl",
+  "metakernel": "msgr_2014_v04.tm",
+  "n_rows": 287,
+  "n_voted": 287,
+  "c1_ahead": 287,
+  "c2_ahead": 0,
+  "c1_gt": 116,
+  "c2_gt": 171,
+  "int_time": [
+   1.0
+  ],
+  "sweep_mean": 2.3249866342763177,
+  "seconds": 0.2852615900337696
+ },
+ {
+  "granule": "virsvd_ob3_14062_100001",
+  "rel": "data/ddr/ob3/virs/mascs20140303/vis/virsvd_ob3_14062_100001.lbl",
+  "metakernel": "msgr_2014_v04.tm",
+  "n_rows": 348,
+  "n_voted": 348,
+  "c1_ahead": 348,
+  "c2_ahead": 0,
+  "c1_gt": 348,
+  "c2_gt": 0,
+  "int_time": [
+   1.0
+  ],
+  "sweep_mean": 3.457635203842804,
+  "seconds": 0.305365945212543
+ },
+ {
+  "granule": "virsvd_ob3_14062_172850",
+  "rel": "data/ddr/ob3/virs/mascs20140303/vis/virsvd_ob3_14062_172850.lbl",
+  "metakernel": "msgr_2014_v04.tm",
+  "n_rows": 300,
+  "n_voted": 300,
+  "c1_ahead": 300,
+  "c2_ahead": 0,
+  "c1_gt": 300,
+  "c2_gt": 0,
+  "int_time": [
+   1.0
+  ],
+  "sweep_mean": 1.0577317470083905,
+  "seconds": 0.2818467803299427
+ },
+ {
+  "granule": "virsvd_ob3_14062_230102",
+  "rel": "data/ddr/ob3/virs/mascs20140303/vis/virsvd_ob3_14062_230102.lbl",
+  "metakernel": "msgr_2014_v04.tm",
+  "n_rows": 153,
+  "n_voted": 153,
+  "c1_ahead": 153,
+  "c2_ahead": 0,
+  "c1_gt": 0,
+  "c2_gt": 153,
+  "int_time": [
+   2.0
+  ],
+  "sweep_mean": 1.3228065305380967,
+  "seconds": 0.21871182322502136
+ },
+ {
+  "granule": "virsvd_ob3_14062_231835",
+  "rel": "data/ddr/ob3/virs/mascs20140303/vis/virsvd_ob3_14062_231835.lbl",
+  "metakernel": "msgr_2014_v04.tm",
+  "n_rows": 94,
+  "n_voted": 88,
+  "c1_ahead": 87,
+  "c2_ahead": 1,
+  "c1_gt": 8,
+  "c2_gt": 80,
+  "int_time": [
+   2.0
+  ],
+  "sweep_mean": 0.47782741308891535,
+  "seconds": 0.18312141671776772
+ },
+ {
+  "granule": "virsvd_ob3_14062_233006",
+  "rel": "data/ddr/ob3/virs/mascs20140303/vis/virsvd_ob3_14062_233006.lbl",
+  "metakernel": "msgr_2014_v04.tm",
+  "n_rows": 131,
+  "n_voted": 87,
+  "c1_ahead": 81,
+  "c2_ahead": 6,
+  "c1_gt": 45,
+  "c2_gt": 43,
+  "int_time": [
+   2.0
+  ],
+  "sweep_mean": 4.600534322898677,
+  "seconds": 0.19283003127202392
+ },
+ {
+  "granule": "virsvd_ob4_14311_140153",
+  "rel": "data/ddr/ob4/virs/mascs20141107/vis/virsvd_ob4_14311_140153.lbl",
+  "metakernel": "msgr_2014_v04.tm",
+  "n_rows": 46,
+  "n_voted": 35,
+  "c1_ahead": 29,
+  "c2_ahead": 6,
+  "c1_gt": 28,
+  "c2_gt": 7,
+  "int_time": [
+   1.0
+  ],
+  "sweep_mean": 1.4539017970027548,
+  "seconds": 0.1575749982148409
+ },
+ {
+  "granule": "virsvd_orb_11198_002612",
+  "rel": "data/ddr/orb/virs/mascs20110717/vis/virsvd_orb_11198_002612.lbl",
+  "metakernel": "msgr_2011_2012_2013_2014_2015.tm",
+  "n_rows": 1730,
+  "n_voted": 1730,
+  "c1_ahead": 1729,
+  "c2_ahead": 1,
+  "c1_gt": 1682,
+  "c2_gt": 48,
+  "int_time": [
+   1.0
+  ],
+  "sweep_mean": 3.5697821364660767,
+  "seconds": 0.9785596206784248
+ },
+ {
+  "granule": "virsvd_orb_11198_032118",
+  "rel": "data/ddr/orb/virs/mascs20110717/vis/virsvd_orb_11198_032118.lbl",
+  "metakernel": "msgr_2011_2012_2013_2014_2015.tm",
+  "n_rows": 1283,
+  "n_voted": 568,
+  "c1_ahead": 562,
+  "c2_ahead": 6,
+  "c1_gt": 209,
+  "c2_gt": 358,
+  "int_time": [
+   2.0
+  ],
+  "sweep_mean": 1.5872288242810673,
+  "seconds": 0.5549275502562523
+ },
+ {
+  "granule": "virsvd_orb_11198_053520",
+  "rel": "data/ddr/orb/virs/mascs20110717/vis/virsvd_orb_11198_053520.lbl",
+  "metakernel": "msgr_2011_2012_2013_2014_2015.tm",
+  "n_rows": 37,
+  "n_voted": 37,
+  "c1_ahead": 35,
+  "c2_ahead": 2,
+  "c1_gt": 21,
+  "c2_gt": 16,
+  "int_time": [
+   1.0
+  ],
+  "sweep_mean": 15.890546891191965,
+  "seconds": 0.15664895484223962
+ },
+ {
+  "granule": "virsvd_orb_11198_053619",
+  "rel": "data/ddr/orb/virs/mascs20110717/vis/virsvd_orb_11198_053619.lbl",
+  "metakernel": "msgr_2011_2012_2013_2014_2015.tm",
+  "n_rows": 267,
+  "n_voted": 63,
+  "c1_ahead": 60,
+  "c2_ahead": 3,
+  "c1_gt": 46,
+  "c2_gt": 17,
+  "int_time": [
+   2.0
+  ],
+  "sweep_mean": 7.037591130490048,
+  "seconds": 0.20406175078824162
+ },
+ {
+  "granule": "virsvd_orb_11198_060424",
+  "rel": "data/ddr/orb/virs/mascs20110717/vis/virsvd_orb_11198_060424.lbl",
+  "metakernel": "msgr_2011_2012_2013_2014_2015.tm",
+  "n_rows": 37,
+  "n_voted": 17,
+  "c1_ahead": 17,
+  "c2_ahead": 0,
+  "c1_gt": 9,
+  "c2_gt": 8,
+  "int_time": [
+   1.0
+  ],
+  "sweep_mean": 22.874611817163842,
+  "seconds": 0.14973672572523355
+ },
+ {
+  "granule": "virsvd_orb_11198_060523",
+  "rel": "data/ddr/orb/virs/mascs20110717/vis/virsvd_orb_11198_060523.lbl",
+  "metakernel": "msgr_2011_2012_2013_2014_2015.tm",
+  "n_rows": 212,
+  "n_voted": 49,
+  "c1_ahead": 46,
+  "c2_ahead": 3,
+  "c1_gt": 32,
+  "c2_gt": 17,
+  "int_time": [
+   2.0
+  ],
+  "sweep_mean": 9.507561766136618,
+  "seconds": 0.20111743221059442
+ },
+ {
+  "granule": "virsvd_orb_11198_062741",
+  "rel": "data/ddr/orb/virs/mascs20110717/vis/virsvd_orb_11198_062741.lbl",
+  "metakernel": "msgr_2011_2012_2013_2014_2015.tm",
+  "n_rows": 37,
+  "n_voted": 37,
+  "c1_ahead": 36,
+  "c2_ahead": 1,
+  "c1_gt": 24,
+  "c2_gt": 13,
+  "int_time": [
+   1.0
+  ],
+  "sweep_mean": 25.193693371415918,
+  "seconds": 0.1636147489771247
+ },
+ {
+  "granule": "virsvd_orb_11198_062840",
+  "rel": "data/ddr/orb/virs/mascs20110717/vis/virsvd_orb_11198_062840.lbl",
+  "metakernel": "msgr_2011_2012_2013_2014_2015.tm",
+  "n_rows": 92,
+  "n_voted": 38,
+  "c1_ahead": 34,
+  "c2_ahead": 4,
+  "c1_gt": 24,
+  "c2_gt": 14,
+  "int_time": [
+   2.0
+  ],
+  "sweep_mean": 27.76127531631194,
+  "seconds": 0.1668711118400097
+ },
+ {
+  "granule": "virsvd_orb_11198_064742",
+  "rel": "data/ddr/orb/virs/mascs20110717/vis/virsvd_orb_11198_064742.lbl",
+  "metakernel": "msgr_2011_2012_2013_2014_2015.tm",
+  "n_rows": 43,
+  "n_voted": 7,
+  "c1_ahead": 7,
+  "c2_ahead": 0,
+  "c1_gt": 2,
+  "c2_gt": 6,
+  "int_time": [
+   2.0
+  ],
+  "sweep_mean": 297.0340048529035,
+  "seconds": 0.14545987593010068
+ },
+ {
+  "granule": "virsvd_orb_11198_071319",
+  "rel": "data/ddr/orb/virs/mascs20110717/vis/virsvd_orb_11198_071319.lbl",
+  "metakernel": "msgr_2011_2012_2013_2014_2015.tm",
+  "n_rows": 55,
+  "n_voted": 7,
+  "c1_ahead": 7,
+  "c2_ahead": 0,
+  "c1_gt": 4,
+  "c2_gt": 3,
+  "int_time": [
+   2.0
+  ],
+  "sweep_mean": 217.46321981635174,
+  "seconds": 0.14565285993739963
+ },
+ {
+  "granule": "virsvd_orb_11198_080210",
+  "rel": "data/ddr/orb/virs/mascs20110717/vis/virsvd_orb_11198_080210.lbl",
+  "metakernel": "msgr_2011_2012_2013_2014_2015.tm",
+  "n_rows": 47,
+  "n_voted": 24,
+  "c1_ahead": 22,
+  "c2_ahead": 2,
+  "c1_gt": 13,
+  "c2_gt": 11,
+  "int_time": [
+   2.0
+  ],
+  "sweep_mean": 15.003997332297395,
+  "seconds": 0.15807435614988208
+ },
+ {
+  "granule": "virsvd_orb_11198_080719",
+  "rel": "data/ddr/orb/virs/mascs20110717/vis/virsvd_orb_11198_080719.lbl",
+  "metakernel": "msgr_2011_2012_2013_2014_2015.tm",
+  "n_rows": 37,
+  "n_voted": 27,
+  "c1_ahead": 27,
+  "c2_ahead": 0,
+  "c1_gt": 25,
+  "c2_gt": 2,
+  "int_time": [
+   1.0
+  ],
+  "sweep_mean": 4.8573927822504475,
+  "seconds": 0.1540259411558509
+ },
+ {
+  "granule": "virsvd_orb_11198_080818",
+  "rel": "data/ddr/orb/virs/mascs20110717/vis/virsvd_orb_11198_080818.lbl",
+  "metakernel": "msgr_2011_2012_2013_2014_2015.tm",
+  "n_rows": 210,
+  "n_voted": 210,
+  "c1_ahead": 209,
+  "c2_ahead": 1,
+  "c1_gt": 202,
+  "c2_gt": 8,
+  "int_time": [
+   2.0
+  ],
+  "sweep_mean": 6.316749211793086,
+  "seconds": 0.2391537087969482
+ },
+ {
+  "granule": "virsvd_orb_11198_083029",
+  "rel": "data/ddr/orb/virs/mascs20110717/vis/virsvd_orb_11198_083029.lbl",
+  "metakernel": "msgr_2011_2012_2013_2014_2015.tm",
+  "n_rows": 37,
+  "n_voted": 28,
+  "c1_ahead": 27,
+  "c2_ahead": 1,
+  "c1_gt": 25,
+  "c2_gt": 3,
+  "int_time": [
+   1.0
+  ],
+  "sweep_mean": 4.621899680386295,
+  "seconds": 0.15481368079781532
+ },
+ {
+  "granule": "virsvd_orb_11198_083128",
+  "rel": "data/ddr/orb/virs/mascs20110717/vis/virsvd_orb_11198_083128.lbl",
+  "metakernel": "msgr_2011_2012_2013_2014_2015.tm",
+  "n_rows": 760,
+  "n_voted": 760,
+  "c1_ahead": 760,
+  "c2_ahead": 0,
+  "c1_gt": 751,
+  "c2_gt": 9,
+  "int_time": [
+   2.0
+  ],
+  "sweep_mean": 1.8113522131161328,
+  "seconds": 0.4997858479619026
+ },
+ {
+  "granule": "virsvd_orb_11198_121106",
+  "rel": "data/ddr/orb/virs/mascs20110717/vis/virsvd_orb_11198_121106.lbl",
+  "metakernel": "msgr_2011_2012_2013_2014_2015.tm",
+  "n_rows": 1890,
+  "n_voted": 1890,
+  "c1_ahead": 1889,
+  "c2_ahead": 1,
+  "c1_gt": 1818,
+  "c2_gt": 72,
+  "int_time": [
+   1.0
+  ],
+  "sweep_mean": 3.3674314354497694,
+  "seconds": 1.078490296844393
+ },
+ {
+  "granule": "virsvd_orb_11224_214005",
+  "rel": "data/ddr/orb/virs/mascs20110812/vis/virsvd_orb_11224_214005.lbl",
+  "metakernel": "msgr_2011_2012_2013_2014_2015.tm",
+  "n_rows": 421,
+  "n_voted": 420,
+  "c1_ahead": 419,
+  "c2_ahead": 1,
+  "c1_gt": 395,
+  "c2_gt": 25,
+  "int_time": [
+   1.0
+  ],
+  "sweep_mean": 1.6336728038889092,
+  "seconds": 0.3351131761446595
+ }
+]
