@@ -37,6 +37,20 @@ opts = {
 # set pandas options
 [pd.set_option(n,o) for n,o in opts.items()]
 
+# msgmascsgeo is not installed in this environment, so the package is picked up from the repo.
+def find_repo(start):
+    """Walk up from the working directory: nbconvert runs the kernel from wherever
+    the output lands, so the repo root cannot be assumed to be one level up."""
+    for d in [start, *start.parents]:
+        if (d / 'msgmascsgeo').is_dir() and (d / 'data').is_dir():
+            return d
+    raise RuntimeError(f'no msgmascsgeo/ + data/ above {start}')
+
+import sys
+REPO = find_repo(pathlib.Path().resolve())
+if str(REPO) not in sys.path:
+    sys.path.insert(0, str(REPO))
+
 # useful for displaying html, images and so on
 from IPython.display import display
 
@@ -57,10 +71,18 @@ import shapely
 from IPython.display import display
 
 # %%
-file = "../data/raw/test/mess-e_v_h-mascs-3-virs-cdr-caldata-v1/messmas_2101/data/ddr/orb/virs/mascs20110812/vis/virsvd_orb_11224_214005.lbl"
+import pathlib
+REPO = pathlib.Path().resolve()
+while not (REPO / 'msgmascsgeo').is_dir() and REPO != REPO.parent:
+    REPO = REPO.parent
+file = str(REPO / 'data/raw/test/mess-e_v_h-mascs-3-virs-cdr-caldata-v1/'
+           'messmas_2101/data/ddr/orb/virs/mascs20110812/vis/virsvd_orb_11224_214005.lbl')
+print(f'{file=}  exists={pathlib.Path(file).exists()}')
 
 # %%
-df = gpd.read_file(file,engine='fiona').drop(columns=['SPARE_1', 'SPARE_2', 'SPARE_3','SPARE_4', 'SPARE_5',]) # default engine, no warnings
+# SPARE_n columns are not present on every granule, so drop by prefix, not by name
+_raw = gpd.read_file(file, engine='fiona')
+df = _raw.drop(columns=[c for c in _raw.columns if c.startswith('SPARE')]) # default engine, no warnings
 
 # %%
 # convert SPECTRUM_UTC_TIME to python datetime object 
@@ -123,31 +145,28 @@ if not spice_dir.exists():
 
 # %%
 # symlink SPICE path to /tmp/spice_kernels_messenger > SPICE Paths are limited to 255 chars!!!! 
-esa_dsk_path = pathlib.Path('').resolve() / '../data/raw/spice_kernels/ESA/kernels/dsk'
-
-new_dsk_path = original_spice_dir / 'dsk' 
-
-if not new_dsk_path.exists():
-    new_dsk_path.symlink_to(esa_dsk_path)
+# NOTE: the ESA DSK tree is not fetched on this machine; the DSK method below is
+# overridden to ELLIPSOID (see .ai/UPDATE-FOV-REPRODUCTION.md) until it is cloned
+# with data/raw/spice_kernels/clone_ESA_DSK.sh.
 
 # %%
 spiceypy.kclear()# Clear the Spice kernels pool
 
 # %%
-metakernels_paths = list(pathlib.Path(kernels_basepath / '../..').glob('*tm'))
-# metakernels_paths = list(pathlib.Path(kernels_basepath / '../extras/mk_mod').glob('*tm'))
-metakernels_paths_dict = {p.stem.split('_')[1]:p for p in metakernels_paths}
-metakernels_paths_dict
+# one explicit metakernel: the derived DSK-free metakernel for the granule's year.
+# The bundled NAIF subset msgr_2011_v10_110812_110812.tm needs the DSK
+# mercury_m002_mes_v01.bds, which is not on the NASA archive and not fetched here;
+# the server holds mercury_m005 instead, so we use the DSK-free metakernel
+# (see .ai/UPDATE-FOV-REPRODUCTION.md) and the ELLIPSOID method below.
+metakernel = pathlib.Path('/lro3/mess_damo/messsp_1000/extras/mk_local/msgr_2011_v10.tm')
+print(f'{metakernel.exists()=}')
 
 # %%
 print(f'Data year of aquisition : {df["SPECTRUM_UTC_TIME"].dt.year.unique()[0]}')
 
 # %%
-# # subset metakernel
-# spiceypy.furnsh(str(kernels_basepath / 'msgr_2011_v10_110812_110812.tm'))  # load the kernel in the pool
-
-# mission metakernel
-spiceypy.furnsh(str(metakernels_paths_dict['2011']))  # load the kernels
+# subset metakernel for the granule date
+spiceypy.furnsh(str(metakernel))  # load the kernels
 
 # %%
 sensor = 'MSGR_MASCS_VIRS'
@@ -186,19 +205,21 @@ rich.print({
 #
 
 # %%
-(shape, sensor_frame, bsight, vectors, bounds) = spiceypy.getfov(sensor_id,20)
+# spiceypy 8 returns (shape, frame_name, bsight, frame_id, bounds): index 1 is the
+# frame NAME, index 3 the frame id. The old unpacking named index 3 "vectors" and
+# index 4 "bounds", which only worked because pxform accepts a name too.
+(shape, sensor_frame, bsight, fov_frame_id, bounds) = spiceypy.getfov(sensor_id,20)
 
 # %%
 rich.print({
     'shape':shape,
     'sensor_frame':sensor_frame,
     'bsight':bsight,
-    'vectors':vectors,
     'bounds':bounds,
 })
 
 # %%
-bound_norm = bounds[0]/spiceypy.spiceypy.unorm(bounds[0])[1]
+bound_norm = bounds[0]/spiceypy.unorm(bounds[0])[1]
 
 # %%
 # rotate bounds vector
@@ -244,8 +265,7 @@ rich.print(
 })
 
 # %%
-# method = 'ELLIPSOID'
-method = 'DSK/UNPRIORITIZED/SURFACES = \"199\"'
+method = 'ELLIPSOID'   # the ESA DSK is not fetched here; DSK/UNPRIORITIZED/SURFACES = "199" once it is
 aberration_correction='LT+S'
 
 # %%
@@ -256,8 +276,14 @@ from msgmascsgeo import spicefuncs
 
 # %%
 # calculate the Ephemeris Time (ET)
+# UNITS TRAP: SPECTRUM_SUBSECONDS is in milliseconds (virsvd.fmt) but MESSENGER SCLK
+# field 2 counts microseconds (SCLK01_MODULI = (2^28, 1e6)). The old inline
+# `str(MET + sub/1000)` dropped the subsecond tag; spicefuncs.spectrum_et() is the
+# units-safe conversion. The old `str(utc2et(SPECTRUM_UTC_TIME))` calls above are
+# replaced accordingly (the UTC field has 1 s resolution anyway).
 spacecraft_id = spiceypy.bodn2c('MESSENGER')
-df['ET'] = df.apply(lambda x : spiceypy.scs2e(spacecraft_id,str(x.SPECTRUM_MET+x.SPECTRUM_SUBSECONDS/1000)) ,axis=1)
+df['ET'] = [spicefuncs.spectrum_et(m, s, spacecraft='MESSENGER')
+            for m, s in zip(df['SPECTRUM_MET'], df['SPECTRUM_SUBSECONDS'])]
 
 # %%
 gdf_pds_poly  = gpd.GeoDataFrame(data=df.copy() ,geometry=polygon_list)
@@ -273,7 +299,7 @@ gdf_pds_point.head(2).plot(ax=ax)
 # %%
 (method,
 target,
-spiceypy.utc2et(str(df.loc[200,'SPECTRUM_UTC_TIME'])),
+df.loc[200,'ET'],
 df.loc[200,'pid'],
 target_frame,
 aberration_correction,
@@ -288,7 +314,7 @@ bsight)
 spicefuncs.geometry_intersect(
                     method,
                     target,
-                    spiceypy.utc2et(str(df.loc[200,'SPECTRUM_UTC_TIME'])),
+                    df.loc[200,'ET'],
                     df.loc[200,'pid'],
                     target_frame,
                     aberration_correction,
@@ -304,7 +330,7 @@ points_df = pd.DataFrame.from_dict([
     spicefuncs.geometry_intersect(
                     method,
                     target,
-                    spiceypy.utc2et(str(df.loc[200,'SPECTRUM_UTC_TIME'])),
+                    df.loc[200,'ET'],
                     df.loc[200,'pid'],
                     target_frame,
                     aberration_correction,
