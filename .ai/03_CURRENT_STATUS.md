@@ -13,14 +13,17 @@
       (class-4 FIXED frame in the FK; `ckcov` -236620 = 0 s) — that kernel set must be
       found before those can be reproduced. See `.ai/UPDATE-FOV-REPRODUCTION.md`
       findings 4 and 6.
-- [ ] Project page (2026-12-05): `make page` regenerates `notebooks/SPICE_MASCS.ipynb` from
-      its jupytext pair, executes it and publishes `docs/index.html` (Jekyll disabled via
-      `docs/.nojekyll`); GitHub Pages just needs Settings → Pages → deploy from branch →
-      `/docs`. The notebook now resolves kernels portably (no `/lro3` path) and runs the same
-      `sis_footprint` construction twice — ELLIPSOID (reproduction, 0.145 km median per
-      delivered point) and DSK (the update). Built here on the ellipsoid only: **needs one
-      server run** `MASCS_DSK=<mercury_m*.bds> make page` to publish the DTM result.
-      ADR-009 records it, with the ellipsoid-as-baseline waiver scoped.
+- [x] Project page (2026-12-05, DONE): ADR-009 human-approved → `Active`. `make page`
+      regenerates `notebooks/SPICE_MASCS.ipynb`, executes it and publishes
+      `docs/index.html` (`docs/.nojekyll` now created by the target itself; the Sphinx
+      skeleton was deleted). Both runs executed on the cluster volume: ELLIPSOID
+      reproduction at 0.145–0.152 km median per delivered point, DSK run B with centre
+      shift mean 0.286 km / max 1.63 km. The terrain model is found through the
+      `data/dsk` symlink in the cluster volume; note both `Path.rglob`/`os.walk` fail
+      from a volume root on this filesystem (glob works), and the 86-char DSK path is
+      shortened via a `/tmp` symlink — `_apply_dsk_override` no longer resolves it.
+      Remaining manual step: enable GitHub Pages (Settings → Pages → deploy from
+      branch → `/docs`) and check the rendered page.
 - [ ] Human review of the nine `Proposed` ADRs (ADR-001..008 dated 2026-12-04, ADR-009 dated
       2026-12-05).
       ADR-001..007 are planning records, unverified. ADR-008 (kernel acquisition tool and run
@@ -33,17 +36,15 @@
       become `Active`.
 
 ## NEXT
-- [ ] Run `MASCS_DSK=<path>/mercury_m*.bds make page` on the server so the published page
-      carries run B (DSK): centre shift, topography, incidence/emission change, local solar
-      time. Locally the page prints "run B skipped" where those numbers go.
+- [ ] Enable GitHub Pages (Settings → Pages → deploy from branch → `/docs`) and check the
+      rendered page; `make page` rebuilt it with both runs on 2026-12-05.
 - [ ] Both notebooks execute clean (update_reproduction: 47 cells, 0 errors; SPICE_MASCS:
-      36 cells, 0 errors, 3 figures). Each now writes its own folder under
+      both surface models, 0 errors). Each writes its own folder under
       `notebooks/output/` — they were both writing `summary.json` and clobbering each other.
 - [ ] Approve or amend ADR-002, then build `tests/`: Tier-1 kernel-free tests first, since
       they run on this machine today.
-- [ ] Get the DSK terrain model onto a path the tool can use: clone the ESA tree with
-      `data/raw/spice_kernels/clone_ESA_DSK.sh`, or point `--dsk` at the cluster copy.
-      Everything else the metakernel lists is now in place locally.
+- [ ] Capture the ADR-002 golden fixture. On the cluster, point
+      `--metakernel` at `extras/mk_mod/*.tm` and `--kernels-dir` at the existing tree.
 - [ ] Capture the ADR-002 golden fixture once the above is complete. On the cluster, point
       `--metakernel` at `extras/mk_mod/*.tm` and `--kernels-dir` at the existing tree.
 - [ ] ADR-003 field registry: the smallest change that unlocks both requested use cases
@@ -116,4 +117,4 @@
   build product and a doc source share a folder; moving the skeleton out is a one-commit fix.
   — Impact: low
 
-_Last updated: 2026-12-05 @ a1803c0_
+_Last updated: 2026-12-05 @ 05f7a25_

@@ -1,5 +1,5 @@
 # ADR-009: The example notebook is the published project page
-- **Status:** Proposed
+- **Status:** Active
 - **Date:** 2026-12-05
 - **Scope:** `notebooks/*`, `docs/*`, `Makefile`
 - **Author:** Lean SDD session 2026-12-05
@@ -98,20 +98,34 @@ Each notebook owns a subfolder of `notebooks/output/`: two notebooks writing the
   deletions ADR-007 requires.
 
 ## Verification
-- [ ] `make page PYTHON_INTERPRETER=$(which python)` → exits 0, writes `docs/index.html`
-- [ ] `grep -c 'data:image/png;base64' docs/index.html` → 3 or more (the figures are inlined)
-- [ ] `grep -c 'Traceback' docs/index.html` → 0 (the notebook executed clean)
-- [ ] `test -f docs/.nojekyll` → exit 0
-- [ ] `grep -n "furnsh" notebooks/SPICE_MASCS.py` → one hit, loading `DERIVED_METAKERNEL`; no
-      literal kernel path is ever handed to SPICE
-- [ ] `grep -n "/home/" notebooks/SPICE_MASCS.py` → no hits (no user directories; the cluster
-      root survives only as a `find_dsk()` search candidate)
-- [ ] `python -c "import json;print(json.load(open('notebooks/output/SPICE_MASCS/summary.json'))['parameters']['surface_methods'])"`
-      → `['ELLIPSOID']` on a machine without the terrain model, `['ELLIPSOID', 'DSK/...']` with it
-- [ ] `manual:` on the cluster — `MASCS_DSK=<path>/mercury_m*.bds make page` → the page shows
-      run B, the centre-shift line, and the DSK-minus-ellipsoid table (altitude, incidence,
-      emission, local solar time)
+- [x] `make page PYTHON_INTERPRETER=...` → exits 0, writes `docs/index.html`
+      (2026-12-05, mertis env, both runs)
+- [x] `grep -c 'data:image/png;base64' docs/index.html` → 5 (>= 3, figures inlined)
+- [x] `grep -c 'Traceback' docs/index.html` → 0
+- [x] `test -f docs/.nojekyll` → exit 0 (now created by `make page` itself, so a wiped
+      `docs/` rebuilds completely)
+- [x] `grep -n "furnsh" notebooks/SPICE_MASCS.py` → one hit, loading `DERIVED_METAKERNEL`
+- [x] `grep -n "/home/" notebooks/SPICE_MASCS.py` → no hits
+- [x] `summary.json` `surface_methods` → `['ELLIPSOID', 'DSK/UNPRIORITIZED/SURFACES = "199"']`
+      with the terrain model; `['ELLIPSOID']` and a printed skip message without
+- [x] run B executed on the cluster volume: centre shift DSK−ellipsoid mean 0.286 km,
+      median 0.144 km, max 1.63 km; reproduction stays at 0.145–0.152 km median
 - [ ] `manual:` open the published site → the notebook renders with figures, not as source
+
+### Terrain-model discovery on this filesystem (2026-12-05)
+
+Two measured traps shape `find_dsk()` / the notebook's DSK handling:
+
+- `Path.rglob` and `os.walk` both return **empty** when started at a volume root on
+  this filesystem (`/lro3/mess_damo/messsp_1000`), while a deeper start or
+  `glob.glob(..., recursive=True)` works. The cluster copy is therefore searched
+  with `glob`, not `rglob`.
+- The terrain model on the cluster is reached through a symlink
+  (`data/dsk -> esa_generic_spice_kernels/kernels/dsk`); its real path is 86
+  characters, over SPICE's ~80-char text-metakernel limit and outside the kernel
+  root, so `build_specs` would reject it. The notebook shortens it with a symlink
+  in `/tmp`, and `_apply_dsk_override` uses the path **as given** (never
+  `.resolve()`d) so a short link survives.
 
 ## Waiver
 Overrides part of `00_CONSTRAINTS.md` → Forbidden Patterns:
@@ -127,4 +141,4 @@ never presented as the updated geometry: when the terrain model is absent the no
 so in the place where run B's numbers would be. The deliverable remains the DTM-corrected
 result.
 
-_Last updated: 2026-12-05 @ a1803c0_
+_Last updated: 2026-12-05 @ 05f7a25_
