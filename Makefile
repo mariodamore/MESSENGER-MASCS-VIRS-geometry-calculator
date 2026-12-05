@@ -1,4 +1,4 @@
-.PHONY: clean data lint requirements sync_data_to_s3 sync_data_from_s3
+.PHONY: clean data lint requirements sync_data_to_s3 sync_data_from_s3 page
 
 #################################################################################
 # GLOBALS                                                                       #
@@ -60,6 +60,17 @@ endif
 ## Test python environment is setup correctly
 test_environment:
 	$(PYTHON_INTERPRETER) test_environment.py
+
+## Build the project page: execute the example notebook and publish it as docs/index.html
+## Run it where the ESA DSK terrain model lives to include the DTM result; without the DSK
+## the notebook runs the ellipsoid reproduction only and says so on the page.
+## Requires jupytext + nbconvert (the conda env used for the notebooks).
+page:
+	$(PYTHON_INTERPRETER) -m jupytext --to ipynb --output notebooks/SPICE_MASCS.ipynb notebooks/SPICE_MASCS.py
+	$(PYTHON_INTERPRETER) -m jupyter nbconvert --to notebook --execute --inplace notebooks/SPICE_MASCS.ipynb
+	$(PYTHON_INTERPRETER) -m jupyter nbconvert --to html --output-dir docs --output index.html notebooks/SPICE_MASCS.ipynb
+	@echo "wrote docs/index.html"
+	@echo "GitHub Pages: Settings > Pages > Source 'Deploy from a branch' > /docs (branch develop or main)"
 
 #################################################################################
 # PROJECT RULES                                                                 #
