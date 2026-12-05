@@ -69,6 +69,7 @@ page:
 	$(PYTHON_INTERPRETER) -m jupytext --to ipynb --output notebooks/SPICE_MASCS.ipynb notebooks/SPICE_MASCS.py
 	$(PYTHON_INTERPRETER) -m jupyter nbconvert --to notebook --execute --inplace notebooks/SPICE_MASCS.ipynb
 	$(PYTHON_INTERPRETER) -m jupyter nbconvert --to html --output-dir docs --output index.html notebooks/SPICE_MASCS.ipynb
+	touch docs/.nojekyll
 	@echo "wrote docs/index.html"
 	@echo "GitHub Pages: Settings > Pages > Source 'Deploy from a branch' > /docs (branch develop or main)"
 
