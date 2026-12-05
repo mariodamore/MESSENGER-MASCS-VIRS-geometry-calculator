@@ -46,6 +46,7 @@
 # ## 1. Setup
 
 # %%
+import glob
 import json
 import os
 import pathlib
@@ -190,14 +191,42 @@ def find_dsk():
         return p
     for root in (REPO / 'data/raw/spice_kernels/ESA',
                  pathlib.Path('/lro3/mess_damo/messsp_1000')):
-        hits = sorted(root.rglob('mercury_m*.bds')) if root.exists() else []
+        if not root.exists():
+            continue
+        # glob, not Path.rglob: rglob/os.walk both come back EMPTY on this
+        # filesystem when they start at the volume root (the DSK is found from
+        # any deeper start), silently disabling run B. Measured 2026-12-05.
+        hits = sorted(glob.glob(str(root / '**' / 'mercury_m*.bds'), recursive=True))
         if hits:
-            return hits[0]
+            return pathlib.Path(hits[0])
     return None
 
 
 DSK = find_dsk()
 print(f'{DSK=}')
+
+def shorten_dsk(dsk):
+    """The discovered DSK sits outside the kernel root, so the tool's short link
+    cannot reach it — and its real path (86 chars through the data/dsk symlink)
+    is over SPICE's ~80-character metakernel limit, which makes build_specs
+    reject it outright. A short link in /tmp fixes both; /tmp is fine because
+    the derived metakernel is loaded within this run.
+    """
+    if dsk is None:
+        return None
+    real = dsk.resolve()
+    if len(str(real)) <= kernels.SPICE_PATH_LIMIT:
+        return dsk
+    short = pathlib.Path('/tmp') / real.name
+    if short.is_symlink() or short.exists():
+        short.unlink()
+    short.symlink_to(real)
+    print(f'DSK path {len(str(real))} chars > SPICE limit {kernels.SPICE_PATH_LIMIT}: '
+          f'using short link {short}')
+    return short
+
+
+DSK = shorten_dsk(DSK)
 
 # %%
 # The DSK entry is the one thing that may change the kernel list, so it goes through
