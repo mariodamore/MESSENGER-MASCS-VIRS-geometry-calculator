@@ -420,19 +420,92 @@ print(f'\nThe instantaneous iFOV is {ext.width.median():.2f} km across on every 
       f'across this granule. That variation is the sweep: spacecraft attitude motion during '
       f'the {df.INT_TIME_S.median():.1f} s integration, not a change in the instrument.')
 
+# %% [markdown]
+# ### The swept footprint, which is not a diamond
+#
+# Both the delivered polygon and `sis_footprint()` are diamonds, because the LBL stores five
+# points and five points draw a diamond. What the instrument actually illuminated during
+# `INT_TIME` is the **union of the iFOV over the integration**: the convex hull of the FOV
+# ring at `t0` and the ring at `t0 + T`, which is a stadium. It shares the diamond's centre,
+# both of its extents and its bounding box, and it bulges *outside* the diamond at the four
+# shoulders where the diamond cuts the corner. That gap is the price of the five-point
+# representation, and it matters as soon as the footprint is used as a region of interest.
+
 # %%
-fig, axs = plt.subplots(1, 3, figsize=[16, 5])
+# Every 2nd ray of the iFOV ring: the hull then deviates from the full ring by the sagitta
+# r*(1 - cos(3 deg)) < 1 m, against a 145 m median reproduction error.
+HULL_RAY_STRIDE = 2
+
+
+def ring_at(method, et):
+    """The iFOV boundary on the surface at one epoch, as (lon, lat) pairs."""
+    return np.array([[r['tarlon'], r['tarlat']] for r in (
+        spicefuncs.geometry_intersect(method, target, et, 0, target_frame,
+                                      aberration_correction, observer, sensor_frame,
+                                      radii, tarid, v)
+        for v in fov_points[::HULL_RAY_STRIDE])])
+
+
+def swept_hull(method, i):
+    """Union of the iFOV over the integration: hull of the rings at t0 and t0 + T."""
+    t0 = df['ET'].iloc[i]
+    rings = np.vstack([ring_at(method, t0), ring_at(method, t0 + df['INT_TIME_S'].iloc[i])])
+    return shapely.geometry.MultiPoint(rings).convex_hull
+
+
+_t0 = time.perf_counter()
+hull = {m: [swept_hull(m, i) for i in range(len(df))] for m in METHODS}
+print(f'swept hulls: {len(METHODS)} model(s) x {len(df)} rows in '
+      f'{time.perf_counter() - _t0:.1f} s')
+
+# %%
+# Areas need a plane: on lon/lat the unit is deg^2. Same tangent plane as everywhere else,
+# so the diamond and the hull are measured on the same footing.
+def area_km2(geom, lon0, lat0):
+    xy = np.array(geom.exterior.coords)
+    x, y = to_plane(xy[:, 0], xy[:, 1], lon0, lat0)
+    return shapely.geometry.Polygon(np.column_stack([x, y])).area
+
+
+def diamond_of(m):
+    return shapely.geometry.Polygon(np.vstack([[m['c1'], m['c3'], m['c2'], m['c4']], m['c1']]))
+
+
+areas = pd.DataFrame({
+    'diamond_km2': [area_km2(diamond_of(m), m['centre'][0], m['centre'][1])
+                    for m in foot[ELLIPSOID]],
+    'hull_km2': [area_km2(h, m['centre'][0], m['centre'][1])
+                 for m, h in zip(foot[ELLIPSOID], hull[ELLIPSOID])],
+})
+areas['diamond / hull'] = areas.diamond_km2 / areas.hull_km2
+print('area actually illuminated during the integration, vs the footprint polygon:')
+print(areas.describe().loc[['mean', '50%', 'min', 'max']].round(3).to_string())
+print(f'\nThe delivered diamond covers {areas["diamond / hull"].mean() * 100:.0f}% of the '
+      f'swept iFOV. Same centre, same length, same width: the difference is the corners, '
+      f'which the five-point representation cannot express.')
+
+# %%
+fig, axs = plt.subplots(1, 3, figsize=[17, 5.5])
 for ax, pid in zip(axs, [0, 200, 420]):
     lbl = np.column_stack([TARGET_LONGITUDE_SET[pid][CORNERS + [0]],
                            TARGET_LATITUDE_SET[pid][CORNERS + [0]]])
-    ax.plot(*np.vstack([lbl[:4], lbl[0]]).T, '-', c='tab:red', lw=1.2, label='delivered (LBL)')
+    ax.plot(*np.vstack([lbl[:4], lbl[0]]).T, '-', c='tab:red', lw=1.4,
+            label='delivered (LBL): a diamond')
     m = foot[ELLIPSOID][pid]
     dia = np.array([m['c1'], m['c3'], m['c2'], m['c4']])
-    ax.plot(*np.vstack([dia, dia[0]]).T, '--', c='tab:blue', lw=1.2, label='modelled, ellipsoid')
-    ax.scatter(*lbl.T, s=28, c='tab:red', zorder=3)
-    ax.scatter(*np.array([m['centre']]).T, s=40, marker='+', c='tab:blue', zorder=3)
-    ax.set_title(f'row {pid}: mean point error {fid[ELLIPSOID].iloc[pid, :4].mean():.3f} km')
-    ax.legend()
+    ax.plot(*np.vstack([dia, dia[0]]).T, '--', c='tab:blue', lw=1.2,
+            label='modelled diamond (SIS construction)')
+    h = hull[ELLIPSOID][pid]
+    ax.plot(*np.array(h.exterior.coords).T, '-.', c='tab:green', lw=1.3,
+            label='modelled swept iFOV (union over INT_TIME)')
+    t0 = df['ET'].iloc[pid]
+    for et, lab in [(t0, 'iFOV at t0'), (t0 + df['INT_TIME_S'].iloc[pid], 'iFOV at t0 + T')]:
+        ax.plot(*ring_at(ELLIPSOID, et).T, ':', c='0.4', lw=1.0, alpha=0.9, label=lab)
+    ax.scatter(*lbl.T, s=26, c='tab:red', zorder=3)
+    ax.scatter(*np.array([m['centre']]).T, s=42, marker='+', c='tab:blue', zorder=3)
+    ax.set_title(f'row {pid}: mean point error {fid[ELLIPSOID].iloc[pid, :4].mean():.3f} km, '
+                 f'diamond/hull area {areas["diamond / hull"].iloc[pid]:.2f}')
+    ax.legend(fontsize=8, loc='best')
     ax.set_aspect('equal')
     ax.grid(alpha=0.3)
 _ = plt.tight_layout()
@@ -543,6 +616,7 @@ RUN_PARAMETERS = {
     'target_frame': target_frame, 'aberration_correction': aberration_correction,
     'fov_shape': shape, 'fov_half_angle_deg': float(half_angle),
     'fov_points_n': FOV_POINTS_N,
+    'hull_ray_stride': HULL_RAY_STRIDE,
     'time_base': ('SPECTRUM_MET + SPECTRUM_SUBSECONDS via spicefuncs.spectrum_et(): '
                   'milliseconds written into the microsecond SCLK field 2'),
     'int_time_source': 'INT_TIME * 0.05 s, read from the data',
@@ -565,6 +639,12 @@ summary = {
         'sweep_median': float(ext.sweep.median()),
         'instantaneous_width_median': float(ext.width.median()),
         'along_minus_sweep_minus_width_mean': float((ext.along_lbl - ext.along_model).mean())},
+    'footprint_area_km2': {
+        'diamond_median': float(areas.diamond_km2.median()),
+        'swept_hull_median': float(areas.hull_km2.median()),
+        'diamond_over_hull_mean': float(areas['diamond / hull'].mean()),
+        'note': ('the five-point LBL diamond against the union of the iFOV over INT_TIME; '
+                 f'rings sampled every {HULL_RAY_STRIDE} rays, under 1 m on the outline')},
 }
 if DSK:
     summary['dsk_vs_ellipsoid'] = {
@@ -574,7 +654,8 @@ if DSK:
 print(f'wrote {OUTPUT / "summary.json"}')
 
 # %%
-# Delivered and modelled footprints as GeoJSON, one layer per surface model.
+# Delivered and modelled footprints as GeoJSON, one layer per surface model: the diamond
+# (what the LBL describes) and the swept iFOV (what the instrument illuminated).
 out_layers = {'cdr_footprints': gdf_pds_poly[['pid', 'geometry']].copy()}
 for method in METHODS:
     tag = 'ellipsoid' if method == ELLIPSOID else 'dsk'
@@ -582,6 +663,8 @@ for method in METHODS:
         df[['pid']].copy(),
         geometry=[shapely.geometry.Polygon(np.vstack([
             [m['c1'], m['c3'], m['c2'], m['c4']], m['c1']])) for m in foot[method]])
+    out_layers[f'swept_footprints_{tag}'] = gpd.GeoDataFrame(
+        df[['pid']].copy(), geometry=hull[method])
 for name, gdf_out in out_layers.items():
     path = OUTPUT / f'{name}.geojson'
     gdf_out.set_crs('EPSG:4326', inplace=True)
