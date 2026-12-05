@@ -13,7 +13,16 @@
       (class-4 FIXED frame in the FK; `ckcov` -236620 = 0 s) — that kernel set must be
       found before those can be reproduced. See `.ai/UPDATE-FOV-REPRODUCTION.md`
       findings 4 and 6.
-- [ ] Human review of the eight `Proposed` ADRs (ADR-001..008, all dated 2026-12-04).
+- [ ] Project page (2026-12-05): `make page` regenerates `notebooks/SPICE_MASCS.ipynb` from
+      its jupytext pair, executes it and publishes `docs/index.html` (Jekyll disabled via
+      `docs/.nojekyll`); GitHub Pages just needs Settings → Pages → deploy from branch →
+      `/docs`. The notebook now resolves kernels portably (no `/lro3` path) and runs the same
+      `sis_footprint` construction twice — ELLIPSOID (reproduction, 0.145 km median per
+      delivered point) and DSK (the update). Built here on the ellipsoid only: **needs one
+      server run** `MASCS_DSK=<mercury_m*.bds> make page` to publish the DTM result.
+      ADR-009 records it, with the ellipsoid-as-baseline waiver scoped.
+- [ ] Human review of the nine `Proposed` ADRs (ADR-001..008 dated 2026-12-04, ADR-009 dated
+      2026-12-05).
       ADR-001..007 are planning records, unverified. ADR-008 (kernel acquisition tool and run
       manifest) is already implemented and mostly verified; it needs approval to become
       `Active`, or it is code without a decision behind it.
@@ -24,9 +33,12 @@
       become `Active`.
 
 ## NEXT
-- [ ] Both notebooks execute clean with the `mertis` env (update_reproduction: 47 cells,
-      0 errors; SPICE_MASCS: 56 cells, 0 errors); executed artefacts are in
-      `notebooks/output/`. Next: human review of the reproduction numbers and the ADRs below.
+- [ ] Run `MASCS_DSK=<path>/mercury_m*.bds make page` on the server so the published page
+      carries run B (DSK): centre shift, topography, incidence/emission change, local solar
+      time. Locally the page prints "run B skipped" where those numbers go.
+- [ ] Both notebooks execute clean (update_reproduction: 47 cells, 0 errors; SPICE_MASCS:
+      36 cells, 0 errors, 3 figures). Each now writes its own folder under
+      `notebooks/output/` — they were both writing `summary.json` and clobbering each other.
 - [ ] Approve or amend ADR-002, then build `tests/`: Tier-1 kernel-free tests first, since
       they run on this machine today.
 - [ ] Get the DSK terrain model onto a path the tool can use: clone the ESA tree with
@@ -63,17 +75,6 @@
   run. The other 17 kernels of the subset (LSK, PCK, SCLK, FK, IK, SPK, CK, 917 MB) are fetched
   and verified loading. The model is on the cluster under `/lro3/mess_damo/messsp_1000/`, and
   the ESA tree can be cloned with `data/raw/spice_kernels/clone_ESA_DSK.sh`. — Impact: high
-- Trap: `spiceypy.getfov()` returns `(shape, frame_name, bsight, frame_id, vectors)` in
-  spiceypy 8; the notebooks unpacked it as `(shape, sensor_frame, bsight, vectors, bounds)`.
-  Index 1 is the frame *name*, not the id; it worked only because `pxform` accepts a name.
-  FIXED 2026-12-04 in both notebooks; ADR-004 must still pin this down when the FOV read
-  moves into the package. — Impact: medium
-- Trap: `notebooks/SPICE_MASCS.py` dropped `SPARE_1..SPARE_5` by name (KeyError on granules
-  without `SPARE_1`) and globbed `*tm` for the metakernel. FIXED 2026-12-04: columns are
-  dropped by prefix and one explicit DSK-free metakernel
-  (`/lro3/mess_damo/messsp_1000/extras/mk_local/msgr_2011_v10.tm`) is loaded; per-row ET
-  comes from `spicefuncs.spectrum_et`. Notebook executes clean (56 cells, 0 errors).
-  `read_pds()` (ADR-004) must keep both behaviours. — Impact: high
 - Fact: the delivered `TARGET_*_SET` footprint is the FOV swept over INT_TIME, not the
   instantaneous iFOV, and its c1/c2 order matches the SIS labels (sign test re-run
   2026-12-04 on 52 server granules: c1 ahead 18343/18396; the earlier "exchanged"
@@ -107,11 +108,12 @@
   `msgmascsgeo` itself, so `pip install -r requirements.txt` cannot succeed. The working
   environment is the conda env `datascience` (spiceypy 8.0.2, dask + distributed, duckdb,
   geopandas, fiona, planetary_coverage 1.2.1). Addressed by ADR-007. — Impact: medium
-- Debt: `notebooks/SPICE_MASCS.py` still contains the old manual setup — the
-  `/tmp/spice_kernels_messenger` symlink cell and the bundled NAIF metakernel (which needs the
-  unfetchable m002 DSK) remain alongside the working explicit metakernel path. ADR-007 removes
-  the notebook setup in favour of `msgmascsgeo fetch-kernels`. — Impact: low
-- Debt: `docs/` is the untouched cookiecutter Sphinx skeleton; `README.md` is the only
-  documentation. — Impact: low
+- Debt: ADR-007 verifies deleting `geometry_intersect()` with a repo-wide grep, but
+  `spicefuncs.sis_footprint()` (added 2026-12-04) and `notebooks/SPICE_MASCS.py` now call it
+  too, so that check must be extended when ADR-007 lands. — Impact: medium
+- Debt: `docs/` now holds the generated page (`index.html`, `.nojekyll`) next to the inert
+  cookiecutter Sphinx skeleton (`conf.py`, `*.rst`), which is still never built. Works, but a
+  build product and a doc source share a folder; moving the skeleton out is a one-commit fix.
+  — Impact: low
 
-_Last updated: 2026-12-04 @ 0e565bc_
+_Last updated: 2026-12-05 @ a1803c0_
