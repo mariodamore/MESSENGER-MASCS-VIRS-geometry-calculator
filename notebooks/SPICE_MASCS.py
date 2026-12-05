@@ -41,6 +41,9 @@
 # which never edits it: the source is an input (ADR-008). On a machine that has the terrain
 # model both runs execute; without it the notebook runs A and says so. Point `MASCS_DSK` at
 # the exact `.bds` file to choose it explicitly.
+#
+# The figures are drawn on the NASA/USGS/JHU-APL MESSENGER MDIS global monochrome basemap
+# (166 m/px), cut to the windows this example needs by `scripts/cut_basemap.py`.
 
 # %% [markdown]
 # ## 1. Setup
@@ -148,8 +151,58 @@ points_list = [shapely.geometry.Point(p) for p in stacked_latlon[:, :, 0].T]
 # %%
 gdf_pds_poly = gpd.GeoDataFrame(df.copy(), geometry=polygon_list)
 gdf_pds_point = gpd.GeoDataFrame(df.copy(), geometry=points_list)
-gdf_pds_poly.plot(figsize=[12, 5], facecolor='none', edgecolor='tab:red', linewidth=0.5)
-plt.title('the delivered footprints (LBL `TARGET_*_SET`)')
+
+# %% [markdown]
+# ### The ground the footprints sit on
+#
+# Background imagery is the MESSENGER MDIS global monochrome basemap, 166 m/px. The mosaic
+# itself is 4.3 GB of third-party data and stays outside the repository;
+# `scripts/cut_basemap.py` cuts the four windows this example needs, and
+# `data/processed/mdis_basemap/` carries them into the repo with a `provenance.json` naming
+# the source. The zoom windows are at the mosaic's native 166 m; the track window covers
+# 392 km and is decimated to what the page can show. Without the cutouts the figures still
+# draw, on a blank background, and say so.
+
+# %%
+# The cut tool doubles as the tile reader, so there is one implementation of the format.
+sys.path.insert(0, str(REPO / 'scripts'))
+import cut_basemap
+
+TILE_NAMES = ['granule_track', 'row_0', 'row_200', 'row_420']
+TILES = {n: cut_basemap.load(n) for n in TILE_NAMES}
+
+
+def stretch(d):
+    """Display window for a basemap tile: 2nd to 98th percentile.
+
+    The mosaic's albedo occupies a narrow band of its 8-bit range, so plotting
+    0..1 renders the terrain as flat mud. A display choice only: the pixels are
+    untouched.
+    """
+    lo, hi = np.nanpercentile(d, [2, 98])
+    return lo, max(hi, lo + 0.05)
+
+
+print(f'basemap cutouts: {sum(t is not None for t in TILES.values())}/{len(TILES)} '
+      f'in {cut_basemap.TILE_DIR}')
+for _n in TILE_NAMES:
+    print('  ' + (cut_basemap.describe(_n) if TILES[_n] else f'{_n}: MISSING'))
+if not any(TILES.values()):
+    print('-> the figures draw on a blank background. Regenerate with '
+          'python scripts/cut_basemap.py --cog <MDIS basemap COG>')
+
+# %%
+fig, ax = plt.subplots(figsize=[6.5, 11])
+if TILES['granule_track']:
+    _data, _ext = TILES['granule_track']
+    _lo, _hi = stretch(_data)
+    ax.imshow(_data, extent=_ext, cmap='gray', vmin=_lo, vmax=_hi, origin='upper', zorder=0)
+gdf_pds_poly.plot(ax=ax, facecolor='none', edgecolor='tab:red', linewidth=0.5)
+ax.set_title('the delivered footprints (LBL `TARGET_*_SET`)'
+             + (' over the MDIS 166 m basemap' if TILES['granule_track'] else ''))
+ax.set_xlabel('longitude')
+_ = ax.set_ylabel('latitude')
+ax.set_aspect('equal')
 
 # %% [markdown]
 # ## 3. Kernels, resolved for this machine
@@ -489,6 +542,14 @@ fig, axs = plt.subplots(1, 3, figsize=[17, 5.5])
 for ax, pid in zip(axs, [0, 200, 420]):
     lbl = np.column_stack([TARGET_LONGITUDE_SET[pid][CORNERS + [0]],
                            TARGET_LATITUDE_SET[pid][CORNERS + [0]]])
+    tile = TILES.get(f'row_{pid}')
+    if tile:
+        # bilinear: the panel shows a few km of a 166 m mosaic, so the pixels are
+        # bigger than the ground they cover. This is terrain context, not a map.
+        _d, _ext = tile
+        _lo, _hi = stretch(_d)
+        ax.imshow(_d, extent=_ext, cmap='gray', vmin=_lo, vmax=_hi, origin='upper',
+                  interpolation='bilinear', zorder=0)
     ax.plot(*np.vstack([lbl[:4], lbl[0]]).T, '-', c='tab:red', lw=1.4,
             label='delivered (LBL): a diamond')
     m = foot[ELLIPSOID][pid]
@@ -503,6 +564,10 @@ for ax, pid in zip(axs, [0, 200, 420]):
         ax.plot(*ring_at(ELLIPSOID, et).T, ':', c='0.4', lw=1.0, alpha=0.9, label=lab)
     ax.scatter(*lbl.T, s=26, c='tab:red', zorder=3)
     ax.scatter(*np.array([m['centre']]).T, s=42, marker='+', c='tab:blue', zorder=3)
+    # the tile is 30 km wide and the footprint a few km: keep the panel on the footprint
+    pad = 0.15 * max(np.ptp(lbl[:, 0]), np.ptp(lbl[:, 1]))
+    ax.set_xlim(lbl[:, 0].min() - pad, lbl[:, 0].max() + pad)
+    ax.set_ylim(lbl[:, 1].min() - pad, lbl[:, 1].max() + pad)
     ax.set_title(f'row {pid}: mean point error {fid[ELLIPSOID].iloc[pid, :4].mean():.3f} km, '
                  f'diamond/hull area {areas["diamond / hull"].iloc[pid]:.2f}')
     ax.legend(fontsize=8, loc='best')
@@ -624,6 +689,7 @@ RUN_PARAMETERS = {
                               'c1 at t0 + INT_TIME, c2 at t0, c3/c4 from the '
                               'instantaneous iFOV width (SIS sec. 5.4.3/6.3)',
     'n_rows': int(len(df)),
+    'basemap_tiles': {n: (cut_basemap.describe(n) if t else None) for n, t in TILES.items()},
     'spiceypy_version': spiceypy.__version__,
 }
 
