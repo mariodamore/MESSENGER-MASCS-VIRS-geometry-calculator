@@ -1,0 +1,110 @@
+{
+  "credit": "NASA/USGS/JHU-APL MESSENGER MDIS global monochrome basemap mosaic (166 m/px, equirectangular WGS84)",
+  "source": "Mercury_MESSENGER_MDIS_Basemap_BDR_Mosaic_Global_166m.WG84.cog.tif",
+  "cut_utc": "2026-12-05T17:02:35+00:00",
+  "resampling": "average",
+  "note": "derived cutouts, not the source mosaic; the source is read-only and lives outside the repository. Regenerate with scripts/cut_basemap.py",
+  "grid": "equirectangular, degrees, east-positive -180..180, nodata 0",
+  "windows": [
+    {
+      "name": "granule_track",
+      "box": [
+        58.862611819,
+        -26.655064968,
+        63.827338785,
+        -17.449777211
+      ],
+      "max_px": 1024,
+      "path": "granule_track.tif",
+      "width_px": 512,
+      "height_px": 1024,
+      "res_m": 382.7,
+      "nodata_px": 0.0,
+      "box_wsen": [
+        58.86261,
+        -26.65506,
+        63.82734,
+        -17.44978
+      ],
+      "span_km": [
+        195.94,
+        391.97
+      ]
+    },
+    {
+      "name": "row_0",
+      "box": [
+        58.884183553999996,
+        -18.064978605,
+        59.584183554,
+        -17.364978604999997
+      ],
+      "max_px": 1024,
+      "path": "row_0.tif",
+      "width_px": 171,
+      "height_px": 179,
+      "res_m": 166.3,
+      "nodata_px": 0.0,
+      "box_wsen": [
+        58.88418,
+        -18.06498,
+        59.58418,
+        -17.36498
+      ],
+      "span_km": [
+        28.39,
+        29.81
+      ]
+    },
+    {
+      "name": "row_200",
+      "box": [
+        61.717756264,
+        -22.400481109,
+        62.417756264000005,
+        -21.700481109
+      ],
+      "max_px": 1024,
+      "path": "row_200.tif",
+      "width_px": 166,
+      "height_px": 179,
+      "res_m": 166.5,
+      "nodata_px": 0.0,
+      "box_wsen": [
+        61.71776,
+        -22.40048,
+        62.41776,
+        -21.70048
+      ],
+      "span_km": [
+        27.63,
+        29.81
+      ]
+    },
+    {
+      "name": "row_420",
+      "box": [
+        59.235262522,
+        -19.152970998,
+        59.935262522,
+        -18.452970997999998
+      ],
+      "max_px": 1024,
+      "path": "row_420.tif",
+      "width_px": 170,
+      "height_px": 179,
+      "res_m": 166.2,
+      "nodata_px": 0.0,
+      "box_wsen": [
+        59.23526,
+        -19.15297,
+        59.93526,
+        -18.45297
+      ],
+      "span_km": [
+        28.22,
+        29.81
+      ]
+    }
+  ]
+}
