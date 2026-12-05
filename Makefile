@@ -87,6 +87,9 @@ page-html:
 	$(PYTHON_INTERPRETER) -m jupyter nbconvert --to html --template collapsible \
 		--TemplateExporter.extra_template_basedirs=$(PROJECT_DIR)/notebooks/templates \
 		--output-dir docs --output index.html notebooks/SPICE_MASCS.ipynb
+# Re-created here as well as committed, so a wiped docs/ still rebuilds into a
+# site GitHub Pages serves without running Jekyll over it.
+	@touch docs/.nojekyll
 	@echo "wrote docs/index.html ($$(du -h docs/index.html | cut -f1))"
 
 #################################################################################

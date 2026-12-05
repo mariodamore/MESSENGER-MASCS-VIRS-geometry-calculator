@@ -326,7 +326,7 @@ def build_specs(
             )
 
     if dsk is not None:
-        _apply_dsk_override(plan, Path(dsk).expanduser().resolve())
+        _apply_dsk_override(plan, dsk)
 
     if only:
         for s in plan.specs:
@@ -352,7 +352,13 @@ def _relative(path: Path, root: Path | None) -> str:
 
 
 def _apply_dsk_override(plan: FetchPlan, dsk: Path) -> None:
-    """Append the caller's DSK file, replacing whatever the metakernel listed."""
+    """Append the caller's DSK file, replacing whatever the metakernel listed.
+
+    The path is used as given (``~`` expanded, **not** resolved): the caller may
+    pass a short symlink standing in for a longer real path, and resolving it
+    would defeat exactly that.
+    """
+    dsk = Path(dsk).expanduser()
     if not dsk.is_file():
         raise KernelToolError(
             f"--dsk names a file that does not exist: {dsk}\n"

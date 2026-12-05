@@ -13,18 +13,19 @@
       (class-4 FIXED frame in the FK; `ckcov` -236620 = 0 s) — that kernel set must be
       found before those can be reproduced. See `.ai/UPDATE-FOV-REPRODUCTION.md`
       findings 4 and 6.
-- [ ] Project page (2026-12-05): `make page` (= `page-sync` jupytext → `page-run` execute →
-      `page-html` render) publishes `notebooks/SPICE_MASCS.ipynb` as `docs/index.html`, code
-      cells collapsed by default via the `collapsible` nbconvert template (inline CSS/JS, no
-      dependency); Jekyll off through `docs/.nojekyll`. Pages still needs Settings → Pages →
-      deploy from branch → `/docs`. Kernels resolve portably (no `/lro3` path) and one
-      `sis_footprint` construction runs twice — ELLIPSOID (reproduction, 0.145 km median per
-      delivered point) and DSK (the update) — over the swept-iFOV overlay. Built here on the
-      ellipsoid only: **needs one server run** `MASCS_DSK=<mercury_m*.bds> make page`.
-      ADR-009 records it, with the ellipsoid-as-baseline waiver scoped; ADR-010 the committed
-      MDIS basemap cutouts (`data/processed/mdis_basemap/`, 537 KB) the figures now draw on.
-- [ ] Human review of the nine `Proposed` ADRs (ADR-001..008 dated 2026-12-04, ADR-009 dated
-      2026-12-05).
+- [x] Project page (2026-12-05, DONE): ADR-009 human-approved → `Active`. `make page`
+      (= `page-sync` jupytext → `page-run` execute → `page-html` render) publishes
+      `notebooks/SPICE_MASCS.ipynb` as `docs/index.html`, code cells collapsed by default via
+      the `collapsible` nbconvert template (inline CSS/JS, no dependency); Jekyll off through
+      `docs/.nojekyll`, which the target re-creates. The Sphinx skeleton is gone. Both runs
+      executed on the cluster volume: ELLIPSOID reproduction 0.145–0.152 km median per
+      delivered point, DSK run B centre shift mean 0.286 km / max 1.63 km. The figures draw
+      on committed MDIS basemap cutouts (`data/processed/mdis_basemap/`, 537 KB, ADR-010) and
+      carry the swept-iFOV overlay. Cluster discovery traps: `Path.rglob` and `os.walk` come
+      back empty from a volume root (glob works), and the 86-char DSK path is shortened
+      through a `/tmp` symlink — `_apply_dsk_override` no longer resolves it.
+- [ ] Human review of the nine `Proposed` ADRs (ADR-001..008 dated 2026-12-04, ADR-010 dated
+      2026-12-05; ADR-009 was approved and activated on 2026-12-05).
       ADR-001..007 are planning records, unverified. ADR-008 (kernel acquisition tool and run
       manifest) is already implemented and mostly verified; it needs approval to become
       `Active`, or it is code without a decision behind it.
@@ -35,15 +36,16 @@
       become `Active`.
 
 ## NEXT
-- [ ] Run `MASCS_DSK=<path>/mercury_m*.bds make page` on the server so the published page
-      carries run B (DSK): centre shift, topography, incidence/emission change, local solar
-      time. Locally the page prints "run B skipped" where those numbers go.
+- [ ] Enable GitHub Pages (Settings → Pages → deploy from branch → `/docs`) and check the
+      rendered page, code-cell expansion included.
+- [ ] `MASCS_DSK=<mercury_m*.bds> make page` on the cluster: run B was published before the
+      basemap and the swept hull existed, so the page needs one run of the merged notebook.
+- [ ] Both notebooks execute clean (update_reproduction: 47 cells, 0 errors; SPICE_MASCS:
+      both surface models, 0 errors). Each writes its own folder under
+      `notebooks/output/` — they were both writing `summary.json` and clobbering each other.
 - [ ] Approve or amend ADR-002, then build `tests/`: Tier-1 kernel-free tests first, since
       they run on this machine today.
-- [ ] Get the DSK terrain model onto a path the tool can use: clone the ESA tree with
-      `data/raw/spice_kernels/clone_ESA_DSK.sh`, or point `--dsk` at the cluster copy.
-      Everything else the metakernel lists is now in place locally.
-- [ ] Capture the ADR-002 golden fixture once the above is complete. On the cluster, point
+- [ ] Capture the ADR-002 golden fixture. On the cluster, point
       `--metakernel` at `extras/mk_mod/*.tm` and `--kernels-dir` at the existing tree.
 - [ ] ADR-003 field registry: the smallest change that unlocks both requested use cases
       (local-time-only table, geometry-only table).
@@ -69,11 +71,11 @@
   fixed offsets in the archived reader (`sign_test_granules.py`,
   `ob2_position_check.py`): `TARGET_LATITUDE_SET=(10311, 40, '>f8')`,
   `TARGET_LONGITUDE_SET=(10351, 40, '>f8')`. — Impact: high
-- Blocker: the DSK terrain model is the one kernel not on this machine, so `sincpt` with
-  `DSK/UNPRIORITIZED/SURFACES` — the surface method the DTM constraint requires — still cannot
-  run. The other 17 kernels of the subset (LSK, PCK, SCLK, FK, IK, SPK, CK, 917 MB) are fetched
-  and verified loading. The model is on the cluster under `/lro3/mess_damo/messsp_1000/`, and
-  the ESA tree can be cloned with `data/raw/spice_kernels/clone_ESA_DSK.sh`. — Impact: high
+- Debt (dev machine only): the DSK terrain model is the one kernel absent here, so run B
+  executes only on the cluster volume, where `find_dsk()` reaches it through a symlink; the
+  notebook prints the skip and runs the ellipsoid. The other 17 kernels of the subset (LSK,
+  PCK, SCLK, FK, IK, SPK, CK, 917 MB) are fetched and verified loading. Clone the ESA tree
+  with `data/raw/spice_kernels/clone_ESA_DSK.sh` or set `MASCS_DSK`. — Impact: medium
 - Fact: the delivered `TARGET_*_SET` footprint is the FOV swept over INT_TIME, not the
   instantaneous iFOV, and its c1/c2 order matches the SIS labels (sign test re-run
   2026-12-04 on 52 server granules: c1 ahead 18343/18396; the earlier "exchanged"
@@ -113,4 +115,4 @@
   `spicefuncs.sis_footprint()` (added 2026-12-04) and `notebooks/SPICE_MASCS.py` now call it
   too, so that check must be extended when ADR-007 lands. — Impact: medium
 
-_Last updated: 2026-12-05 @ 05f7a25_
+_Last updated: 2026-12-05 @ f9e2a9b_

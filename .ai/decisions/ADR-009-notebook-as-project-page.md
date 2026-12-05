@@ -1,5 +1,5 @@
 # ADR-009: The example notebook is the published project page
-- **Status:** Proposed
+- **Status:** Active
 - **Date:** 2026-12-05
 - **Scope:** `notebooks/*`, `docs/*`, `Makefile`
 - **Author:** Lean SDD session 2026-12-05
@@ -127,24 +127,30 @@ Each notebook owns a subfolder of `notebooks/output/`: two notebooks writing the
   deletions ADR-007 requires.
 
 ## Verification
-Executed 2026-12-05 on this machine (conda env `datascience`), ellipsoid only — no terrain
-model here, so run B is exercised only by the `manual:` check below.
+Executed 2026-12-05 on the dev machine (conda env `datascience`, ellipsoid only) and on the
+cluster volume (`mertis`, both surface models). The cluster run predates the swept-iFOV
+overlay and the basemap, so one `MASCS_DSK=… make page` there is still needed to publish
+run B with the current figures.
 
 - [x] `make page PYTHON_INTERPRETER=$(which python)` → exits 0, writes `docs/index.html`
-      (731 911 characters, 4 inlined PNGs)
+      (dev machine 4 inlined PNGs, cluster 5 with both runs)
 - [x] `make page-html` alone, with no kernels loaded and nothing executed → exits 0 and
       rewrites `docs/index.html` from the committed notebook
-- [x] `grep -c 'data:image/png;base64' docs/index.html` → 4 (the figures are inlined)
-- [x] `grep -c 'Traceback' docs/index.html` → 0 (the notebook executed clean, 39 cells)
+- [x] `grep -c 'data:image/png;base64' docs/index.html` → 4 here, 5 with the terrain model
+- [x] `grep -c 'Traceback' docs/index.html` → 0 (the notebook executed clean)
 - [x] `grep -c 'mascs-code-toggle' docs/index.html` → 5 (the collapsible template was used,
       not the stock `lab` one)
-- [x] `test -f docs/.nojekyll` → exit 0
+- [x] `test -f docs/.nojekyll` → exit 0 (also re-created by `make page-html`, so a wiped
+      `docs/` rebuilds completely)
 - [x] `grep -n "furnsh" notebooks/SPICE_MASCS.py` → one hit, loading `DERIVED_METAKERNEL`; no
       literal kernel path is ever handed to SPICE
 - [x] `grep -n "/home/" notebooks/SPICE_MASCS.py` → no hits (no user directories; the cluster
       root survives only as a `find_dsk()` search candidate)
 - [x] `python -c "import json;print(json.load(open('notebooks/output/SPICE_MASCS/summary.json'))['parameters']['surface_methods'])"`
-      → `['ELLIPSOID']` here, `['ELLIPSOID', 'DSK/...']` with the terrain model
+      → `['ELLIPSOID']` and a printed skip without the terrain model,
+      `['ELLIPSOID', 'DSK/UNPRIORITIZED/SURFACES = "199"']` with it
+- [x] run B executed on the cluster volume: centre shift DSK−ellipsoid mean 0.286 km,
+      median 0.144 km, max 1.63 km; reproduction stays at 0.145–0.152 km median
 - [x] `notebooks/output/SPICE_MASCS/swept_footprints_ellipsoid.geojson` exists, 421 rows;
       the swept union is 3.28 km² median against the diamond's 1.90 km²
 - [x] the injected JS, run against a stub DOM (`deno`): 23/23 — one toggle per code cell,
@@ -152,9 +158,25 @@ model here, so run B is exercised only by the `manual:` check below.
       count, show-all/hide-all persist, a stored preference is honoured on reload
 - [ ] `manual:` on the cluster — `MASCS_DSK=<path>/mercury_m*.bds make page` → the page shows
       run B, the centre-shift line, and the DSK-minus-ellipsoid table (altitude, incidence,
-      emission, local solar time)
+      emission, local solar time) **over the basemap and with the swept hull**: the
+      2026-12-05 cluster run predates both
 - [ ] `manual:` open the published site → the notebook renders with figures, not as source,
       and the code cells expand on click
+
+### Terrain-model discovery on the cluster volume (2026-12-05)
+
+Two measured traps shape `find_dsk()` / the notebook's DSK handling:
+
+- `Path.rglob` and `os.walk` both return **empty** when started at a volume root on
+  this filesystem (`/lro3/mess_damo/messsp_1000`), while a deeper start or
+  `glob.glob(..., recursive=True)` works. The cluster copy is therefore searched
+  with `glob`, not `rglob`.
+- The terrain model on the cluster is reached through a symlink
+  (`data/dsk -> esa_generic_spice_kernels/kernels/dsk`); its real path is 86
+  characters, over SPICE's ~80-char text-metakernel limit and outside the kernel
+  root, so `build_specs` would reject it. The notebook shortens it with a symlink
+  in `/tmp`, and `_apply_dsk_override` uses the path **as given** (never
+  `.resolve()`d) so a short link survives.
 
 ## Waiver
 Overrides part of `00_CONSTRAINTS.md` → Forbidden Patterns:
