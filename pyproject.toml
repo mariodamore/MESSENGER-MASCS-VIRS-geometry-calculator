@@ -11,12 +11,22 @@ authors = [
 description = "Functions to calculate MESSENGER MASCS VIS geometries."
 license = {file = "LICENSE"}
 
-[tool.setuptools]
-packages = ["msgmascsgeo"]  # list of folders that contain the packages (["."] by default)
+# The geometry compute path (ADR-001): exactly what msgmascsgeo imports.
+dependencies = [
+    "numpy",
+    "pandas",
+    "shapely",
+    "spiceypy",
+]
 
 [project.optional-dependencies]
 # Kernel acquisition only. Never imported by the geometry compute path (ADR-001).
 kernels = ["planetary-coverage"]
+# Notebook-only stack: geopandas/rich/matplotlib are never imported by the library.
+notebooks = ["geopandas", "matplotlib", "rich"]
+
+[tool.setuptools]
+packages = ["msgmascsgeo"]  # list of folders that contain the packages (["."] by default)
 
 [project.scripts]
 msgmascsgeo = "msgmascsgeo.cli:main"

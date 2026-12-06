@@ -1,13 +1,16 @@
-# local package
-#-e .
-
-# external requirements
-geopandas
-msgmascsgeo
+# Runtime environment for this repository: the msgmascsgeo library plus the
+# notebook stack. The library's own dependencies live in pyproject.toml —
+# `pip install -e .[kernels]` gets the package, and planetary-coverage for
+# kernel acquisition (ADR-001). This file is the conda/pip env pin list;
+# `osgeo` is a conda artifact, not a pip name: install GDAL from conda.
+#
+# Core library (mirrors pyproject.toml [project.dependencies])
 numpy
-osgeo
 pandas
-rich
 shapely
 spiceypy
-tqdm
+
+# Notebooks
+geopandas
+matplotlib
+rich
