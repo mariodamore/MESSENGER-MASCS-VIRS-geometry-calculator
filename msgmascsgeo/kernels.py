@@ -211,6 +211,11 @@ def _link_dir(target: Path, link: Path) -> Path:
         raise KernelToolError(
             f"{link} exists and is not a symlink; remove it or pass --symlink"
         )
+    # The target must exist before anything writes through the link: wget's
+    # mkdir(parents=True) on <link>/<subdir> fails with FileExistsError when the
+    # link dangles (os.mkdir then hits the link itself). The download test
+    # against a fresh mirror caught exactly this.
+    target.mkdir(parents=True, exist_ok=True)
     link.parent.mkdir(parents=True, exist_ok=True)
     link.symlink_to(target)
     return link
