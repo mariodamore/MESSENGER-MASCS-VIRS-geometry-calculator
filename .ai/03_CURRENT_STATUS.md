@@ -1,61 +1,64 @@
 # Current Status
 
 ## NOW
-- [ ] FOV reproduction: the original CDR pipeline's construction is FOUND (2026-12-04,
-      second session): centre = bore(t0 + INT_TIME/2) with t0 from the CORRECTED SCLK
-      time base (`SPECTRUM_SUBSECONDS` are milliseconds; MESSENGER SCLK field 2 is
-      microseconds — the notebook's `MET + sub/1000` recipe silently truncated the
-      subsecond tag, which produced both the ~0.33 km translation and the 4-row
-      sawtooth). With the fix, the model hits all five delivered points to 0.149 km
-      median on the bundled granule; the SIS construction is verbatim correct. Validated
-      cross-epoch on nadir granules (orb 11198, ob4 14311). Off-nadir ob2/ob3 granules
-      miss by thousands of km: the MASCS pivot-platform attitude is in NO mission CK
-      (class-4 FIXED frame in the FK; `ckcov` -236620 = 0 s) — that kernel set must be
-      found before those can be reproduced. See `.ai/UPDATE-FOV-REPRODUCTION.md`
-      findings 4 and 6.
-- [x] Project page (2026-12-05, DONE): ADR-009 human-approved → `Active`. `make page`
-      (= `page-sync` jupytext → `page-run` execute → `page-html` render) publishes
-      `notebooks/SPICE_MASCS.ipynb` as `docs/index.html`, code cells collapsed by default via
-      the `collapsible` nbconvert template (inline CSS/JS, no dependency); Jekyll off through
-      `docs/.nojekyll`, which the target re-creates. The Sphinx skeleton is gone. Both runs
-      executed on the cluster volume: ELLIPSOID reproduction 0.145–0.152 km median per
-      delivered point, DSK run B centre shift mean 0.286 km / max 1.63 km. The figures draw
-      on committed MDIS basemap cutouts (`data/processed/mdis_basemap/`, 537 KB, ADR-010) and
-      carry the swept-iFOV overlay. Cluster discovery traps: `Path.rglob` and `os.walk` come
-      back empty from a volume root (glob works), and the 86-char DSK path is shortened
-      through a `/tmp` symlink — `_apply_dsk_override` no longer resolves it.
-- [ ] Human review of the nine `Proposed` ADRs (ADR-001..008 dated 2026-12-04, ADR-010 dated
-      2026-12-05; ADR-009 was approved and activated on 2026-12-05).
+- [x] ADR-012 `Active` (2026-12-06, human-approved; all Verification checks run except
+      the `compute` end-to-end one, deferred to ADR-011): `msgmascsgeo/pds.py` shared
+      PDS3 reader; `lbl-inspect` and `time-extract` CLI verbs; granule ET exact.
+- [ ] FOV reproduction: the original CDR pipeline's construction is FOUND (2026-12-04):
+      centre = bore(t0 + INT_TIME/2), t0 from the CORRECTED SCLK time base (ms→µs rule);
+      model hits all five delivered points to 0.149 km median on the bundled granule.
+      Validated cross-epoch on nadir granules. Off-nadir ob2/ob3 granules miss by
+      thousands of km: the MASCS pivot-platform attitude is in NO mission CK — that
+      kernel set must be found first. See `.ai/UPDATE-FOV-REPRODUCTION.md` findings
+      4 and 6; details archived in `.ai/archive/2026-12-06-project-page.md`.
+- [x] Project page (2026-12-05, DONE): `make page` publishes `notebooks/SPICE_MASCS.ipynb`
+      as `docs/index.html` (ADR-009). Both runs executed on the cluster volume; the figures
+      draw on committed MDIS basemap cutouts and carry the swept-iFOV overlay. Details:
+      `.ai/archive/2026-12-06-project-page.md`.
+- [x] Quarto docs site (2026-12-06, ADR-013 `Active`, verified): `make docs` =
+      notebook as `/index.ipynb` (gitignored) + quartodoc + quarto render; the notebook
+      page plus `cli.html` and 14 reference pages. ADR-009 amended (rendering only).
+- [x] Section 7 archive-vs-model figure (2026-12-06, code done, page not rebuilt):
+      Archived/Model(no DTM)/Model(DTM) vs latitude; no archived ltime (PDS omits it).
+      Publishing needs `MASCS_DSK=<mercury_m*.bds> make page` on the cluster.
+- [x] Machine paths out of the notebooks (2026-12-06): repo-root `.env` (gitignored)
+      via a stdlib loader in each setup cell; msgmascsgeo untouched.
+- [ ] Human review of the nine `Proposed` ADRs (ADR-001..008 dated 2026-12-04,
+      ADR-010 dated 2026-12-05, ADR-011 dated 2026-12-06). ADR-009, ADR-012 and ADR-013
+      are `Active` (012 and 013 human-approved and verified 2026-12-06).
       ADR-001..007 are planning records, unverified. ADR-008 (kernel acquisition tool and run
       manifest) is already implemented and mostly verified; it needs approval to become
       `Active`, or it is code without a decision behind it.
 - [ ] Blocked on one approval only: ADR-002 (verification harness) gates the rest of the plan,
       so approving it alone unblocks the next piece of work.
-- [ ] ADR-008 is implemented and verified (34/34 kernel-tool checks, 43/43 checks on the
-      bundled granule against the notebook's stored values); it still needs approval to
-      become `Active`.
+- [ ] ADR-008 is implemented and verified (kernel-tool and granule checks); it needs
+      approval to become `Active`.
 
 ## NEXT
-- [ ] Enable GitHub Pages (Settings → Pages → deploy from branch → `/docs`) and check the
-      rendered page, code-cell expansion included.
-- [ ] `MASCS_DSK=<mercury_m*.bds> make page` on the cluster: run B was published before the
-      basemap and the swept hull existed, so the page needs one run of the merged notebook.
+- [ ] Enable GitHub Pages (Settings → Pages → deploy from branch → `/docs`).
+- [ ] `MASCS_DSK=<mercury_m*.bds> make page` on the cluster: the page needs one run of the
+      merged notebook (section-7 figure and `.env` came after the last run). There, `.env`
+      can carry `MASCS_DSK_TREE` (or `MASCS_DSK`) instead of the env var.
 - [ ] Both notebooks execute clean (update_reproduction: 47 cells, 0 errors; SPICE_MASCS:
-      both surface models, 0 errors). Each writes its own folder under
-      `notebooks/output/` — they were both writing `summary.json` and clobbering each other.
-- [ ] Approve or amend ADR-002, then build `tests/`: Tier-1 kernel-free tests first, since
-      they run on this machine today.
+      both surface models, 0 errors). Each writes its own folder under `notebooks/output/`.
+- [x] Test suite (2026-12-06): 33 tests. `make test` = 32 kernel-free/network-free
+      (15 PDS reader, 13 kernel layer, 4 download-vs-local-mirror) + 1 opt-in NAIF
+      canary (`make test-download`). Found and fixed a real bug: `_link_dir` left
+      the short symlink dangling, breaking any write through it on a fresh machine.
+      Details: `.ai/archive/2026-12-06-project-page.md`.
+- [ ] Approve or amend ADR-002: Tier-2 golden-fixture tests still open; Tier-1 exists.
 - [ ] Capture the ADR-002 golden fixture. On the cluster, point
       `--metakernel` at `extras/mk_mod/*.tm` and `--kernels-dir` at the existing tree.
-- [ ] ADR-003 field registry: the smallest change that unlocks both requested use cases
-      (local-time-only table, geometry-only table).
+- [ ] ADR-003 field registry: unlocks both requested use cases (local-time-only table,
+      geometry-only table).
 - [ ] ADR-004 `read_pds()` — lift the fiona read (SPARE by prefix), the `spectrum_et`
-      conversion and corner-index `[1,3,2,4]` out of the notebook cells into the package;
-      the repaired notebooks show the working recipe.
+      conversion and corner-index `[1,3,2,4]` into the package.
 - [ ] Confirm the Current Phase target date in `02_ROADMAP.md`, still `(inferred — confirm)`.
 - [ ] Confirm or correct the inferred Required Technologies in `00_CONSTRAINTS.md`.
 
 ## KNOWN_ISSUES
+- Trap (2026-12-06): the loader is in each notebook's setup cell, not in `msgmascsgeo` —
+  the library keeps taking paths at runtime; do not move the loading there.
 - Blocker (re-verified 2026-12-04 with a position test, not just corner order): off-nadir
   ob2/ob3 granules cannot be reproduced — the delivered geometry is thousands of km from
   anything the bus-fixed MASCS frame can produce, while parked-platform ob4 (2014)
@@ -97,15 +100,12 @@
   enforces `SPICE_PATH_LIMIT = 80` by creating a short symlink; anything else that writes a
   metakernel must do the same or fail confusingly (`SpiceNOSUCHFILE` naming a cut-off path).
   Measured on CSPICE N0067 / spiceypy 8.0.2. — Impact: medium
-- Bug: `row_to_shape()` calls `rich.print()` and `ipdb.set_trace()` on its `KeyError` path with
-  neither imported, so that branch raises `NameError` instead of reporting the bad row.
-  Workaround: none — the path is unreachable in practice because the `KeyError` it handles is
-  itself caused by the typo below. Removed by ADR-007. — Impact: medium
-- Bug: `calculated_cols` contains `'tarang '` with a trailing space, so the angular-diameter
-  column never matches and its `std_`/`mean_` statistics are silently absent from every output.
-  Workaround: none. Removed by ADR-003. — Impact: medium
+- Bug (fixed by ADR-003/ADR-007, details in the archive): `row_to_shape()` KeyError path
+  raises `NameError`; `calculated_cols` carries `'tarang '` with a trailing space so the
+  angular-diameter statistics are silently absent. — Impact: medium
 - Debt: no automated tests. `test_environment.py` only checks the Python major version, so the
   sole check on the science output is running the notebook by hand. ADR-002 addresses this.
+  (First Tier-1 suite exists: `tests/test_pds_reader.py`, 15 tests, ADR-012.)
   — Impact: high
 - Debt: `requirements.txt` lists `osgeo` (a conda-forge GDAL artifact, not a PyPI name) and
   `msgmascsgeo` itself, so `pip install -r requirements.txt` cannot succeed. The working
@@ -114,5 +114,7 @@
 - Debt: ADR-007 verifies deleting `geometry_intersect()` with a repo-wide grep, but
   `spicefuncs.sis_footprint()` (added 2026-12-04) and `notebooks/SPICE_MASCS.py` now call it
   too, so that check must be extended when ADR-007 lands. — Impact: medium
+- Debt: the docs render needs quarto + quartodoc, and quartodoc required a pydantic
+  upgrade (2.8.2 → 2.12.5) in the `datascience` env to import at all. — Impact: low
 
-_Last updated: 2026-12-05 @ f9e2a9b_
+_Last updated: 2026-12-06 @ f4e6e9c_
