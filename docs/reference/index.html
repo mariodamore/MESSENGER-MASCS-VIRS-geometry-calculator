@@ -318,6 +318,8 @@ ul.task-list li input[type="checkbox"] {
   <li><a href="#function-reference" id="toc-function-reference" class="nav-link active" data-scroll-target="#function-reference">Function reference</a>
   <ul class="collapse">
   <li><a href="#geometry" id="toc-geometry" class="nav-link" data-scroll-target="#geometry">Geometry</a></li>
+  <li><a href="#fields-and-config" id="toc-fields-and-config" class="nav-link" data-scroll-target="#fields-and-config">Fields and config</a></li>
+  <li><a href="#pipeline" id="toc-pipeline" class="nav-link" data-scroll-target="#pipeline">Pipeline</a></li>
   <li><a href="#kernels" id="toc-kernels" class="nav-link" data-scroll-target="#kernels">Kernels</a></li>
   <li><a href="#pds-labels" id="toc-pds-labels" class="nav-link" data-scroll-target="#pds-labels">PDS labels</a></li>
   <li><a href="#run-manifest" id="toc-run-manifest" class="nav-link" data-scroll-target="#run-manifest">Run manifest</a></li>
@@ -347,9 +349,65 @@ ul.task-list li input[type="checkbox"] {
 <td><a href="../reference/spicefuncs.sis_footprint.html#msgmascsgeo.spicefuncs.sis_footprint">spicefuncs.sis_footprint</a></td>
 <td>The delivered CDR footprint construction, verbatim from the SIS.</td>
 </tr>
+</tbody>
+</table>
+</section>
+<section id="fields-and-config" class="level2">
+<h2 class="anchored" data-anchor-id="fields-and-config">Fields and config</h2>
+<p>The field registry (ADR-003), typed config (ADR-004) and input contract.</p>
+<table class="caption-top table">
+<tbody>
 <tr class="odd">
-<td><a href="../reference/spicefuncs.geometry_intersect.html#msgmascsgeo.spicefuncs.geometry_intersect">spicefuncs.geometry_intersect</a></td>
-<td>Calculate instrument intersection defined in target_frame with target body at time et.</td>
+<td><a href="../reference/fields.plan_fields.html#msgmascsgeo.fields.plan_fields">fields.plan_fields</a></td>
+<td>Resolve a field set to the minimal primitive set that produces it.</td>
+</tr>
+<tr class="even">
+<td><a href="../reference/fields.evaluate_fields.html#msgmascsgeo.fields.evaluate_fields">fields.evaluate_fields</a></td>
+<td>Run one plan for one sample, calling each planned primitive exactly once.</td>
+</tr>
+<tr class="odd">
+<td><a href="../reference/config.GeometryConfig.html#msgmascsgeo.config.GeometryConfig">config.GeometryConfig</a></td>
+<td>Everything one geometry run needs, validated at construction.</td>
+</tr>
+<tr class="even">
+<td><a href="../reference/input.read_pds.html#msgmascsgeo.input.read_pds">input.read_pds</a></td>
+<td>Yield one geometry-ready dict per spectrum of a MASCS/VIRS product.</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="pipeline" class="level2">
+<h2 class="anchored" data-anchor-id="pipeline">Pipeline</h2>
+<p>Chunked execution (ADR-005), chunk store (ADR-006) and batch compute (ADR-011).</p>
+<table class="caption-top table">
+<tbody>
+<tr class="odd">
+<td><a href="../reference/pipeline.run.html#msgmascsgeo.pipeline.run">pipeline.run</a></td>
+<td>The one switch: timestamps in, geometry rows out.</td>
+</tr>
+<tr class="even">
+<td><a href="../reference/pipeline.resolve_chunk_size.html#msgmascsgeo.pipeline.resolve_chunk_size">pipeline.resolve_chunk_size</a></td>
+<td>Rows per chunk. An int is used verbatim; “auto” is a pure function of</td>
+</tr>
+<tr class="odd">
+<td><a href="../reference/executors.run_chunks.html#msgmascsgeo.executors.run_chunks">executors.run_chunks</a></td>
+<td>Map <code>chunk_fn(start, end, payload)</code> over chunks on the chosen backend.</td>
+</tr>
+<tr class="even">
+<td><a href="../reference/output.write_chunk.html#msgmascsgeo.output.write_chunk">output.write_chunk</a></td>
+<td>Write one chunk file, provenance in the schema metadata. Overwrites.</td>
+</tr>
+<tr class="odd">
+<td><a href="../reference/output.merge_chunks.html#msgmascsgeo.output.merge_chunks">output.merge_chunks</a></td>
+<td>Concatenate every chunk into one parquet file. Idempotent and</td>
+</tr>
+<tr class="even">
+<td><a href="../reference/geometry.read_times.html#msgmascsgeo.geometry.read_times">geometry.read_times</a></td>
+<td>Timestamps as a DataFrame with an <code>et</code> column (or the MASCS columns</td>
+</tr>
+<tr class="odd">
+<td><a href="../reference/geometry.write_output.html#msgmascsgeo.geometry.write_output">geometry.write_output</a></td>
+<td>One geometry row per input timestamp, in the format the extension names.</td>
 </tr>
 </tbody>
 </table>

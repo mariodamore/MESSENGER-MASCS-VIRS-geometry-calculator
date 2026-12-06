@@ -792,7 +792,7 @@ stacked_latlon.shape=(2, 421, 5)</code></pre>
 <div id="a38e3eb8" class="cell">
 <details class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> msgmascsgeo <span class="im">import</span> kernels, spicefuncs</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> msgmascsgeo <span class="im">import</span> fields, kernels, spicefuncs</span>
 <span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>KERNEL_ROOT <span class="op">=</span> pathlib.Path(os.environ.get(<span class="st">'MASCS_KERNEL_ROOT'</span>, <span class="st">'/tmp/spice_kernels_messenger'</span>))</span>
 <span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="kw">not</span> KERNEL_ROOT.exists():</span>
@@ -978,8 +978,8 @@ wrote /home/kidpixo/Documents/work/ISSI_Galliano/code/MESSENGER-MASCS-VIRS-geome
 <span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>df[<span class="st">'ET'</span>] <span class="op">=</span> [spicefuncs.spectrum_et(m, s, partition<span class="op">=</span><span class="bu">int</span>(_partition))</span>
 <span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>            <span class="cf">for</span> m, s <span class="kw">in</span> <span class="bu">zip</span>(df[<span class="st">'SPECTRUM_MET'</span>], df[<span class="st">'SPECTRUM_SUBSECONDS'</span>])]</span>
 <span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a><span class="co"># INT_TIME is in units of 0.05 s. spicefuncs.row_to_shape() looks for a lowercase</span></span>
-<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a><span class="co"># 'int_time' column, never finds it, and silently uses a hardcoded 1.0 s. Read it here.</span></span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a><span class="co"># INT_TIME is in units of 0.05 s. Code before the 0.2.0 API break silently used a</span></span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a><span class="co"># hardcoded 1.0 s; the ADR-004 input contract reads INT_TIME from the data.</span></span>
 <span id="cb21-12"><a href="#cb21-12" aria-hidden="true" tabindex="-1"></a>df[<span class="st">'INT_TIME_S'</span>] <span class="op">=</span> df[<span class="st">'INT_TIME'</span>] <span class="op">*</span> <span class="fl">0.05</span></span>
 <span id="cb21-13"><a href="#cb21-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"INT_TIME (0.05 s units): </span><span class="sc">{</span><span class="bu">sorted</span>(<span class="bu">set</span>(df[<span class="st">'INT_TIME'</span>]))<span class="sc">}</span><span class="ss"> -&gt; "</span></span>
 <span id="cb21-14"><a href="#cb21-14" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"</span><span class="sc">{</span><span class="bu">sorted</span>(<span class="bu">set</span>(df[<span class="st">'INT_TIME_S'</span>]))<span class="sc">}</span><span class="ss"> s"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -1145,26 +1145,31 @@ The instantaneous iFOV is 1.60 km across on every row, but the delivered long ax
 <span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>HULL_RAY_STRIDE <span class="op">=</span> <span class="dv">2</span></span>
 <span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> ring_at(method, et):</span>
-<span id="cb32-7"><a href="#cb32-7" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""The iFOV boundary on the surface at one epoch, as (lon, lat) pairs."""</span></span>
-<span id="cb32-8"><a href="#cb32-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.array([[r[<span class="st">'tarlon'</span>], r[<span class="st">'tarlat'</span>]] <span class="cf">for</span> r <span class="kw">in</span> (</span>
-<span id="cb32-9"><a href="#cb32-9" aria-hidden="true" tabindex="-1"></a>        spicefuncs.geometry_intersect(method, target, et, <span class="dv">0</span>, target_frame,</span>
-<span id="cb32-10"><a href="#cb32-10" aria-hidden="true" tabindex="-1"></a>                                      aberration_correction, observer, sensor_frame,</span>
-<span id="cb32-11"><a href="#cb32-11" aria-hidden="true" tabindex="-1"></a>                                      radii, tarid, v)</span>
-<span id="cb32-12"><a href="#cb32-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> v <span class="kw">in</span> fov_points[::HULL_RAY_STRIDE])])</span>
-<span id="cb32-13"><a href="#cb32-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb32-14"><a href="#cb32-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb32-15"><a href="#cb32-15" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> swept_hull(method, i):</span>
-<span id="cb32-16"><a href="#cb32-16" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Union of the iFOV over the integration: hull of the rings at t0 and t0 + T."""</span></span>
-<span id="cb32-17"><a href="#cb32-17" aria-hidden="true" tabindex="-1"></a>    t0 <span class="op">=</span> df[<span class="st">'ET'</span>].iloc[i]</span>
-<span id="cb32-18"><a href="#cb32-18" aria-hidden="true" tabindex="-1"></a>    rings <span class="op">=</span> np.vstack([ring_at(method, t0), ring_at(method, t0 <span class="op">+</span> df[<span class="st">'INT_TIME_S'</span>].iloc[i])])</span>
-<span id="cb32-19"><a href="#cb32-19" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> shapely.geometry.MultiPoint(rings).convex_hull</span>
-<span id="cb32-20"><a href="#cb32-20" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb32-21"><a href="#cb32-21" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb32-22"><a href="#cb32-22" aria-hidden="true" tabindex="-1"></a>_t0 <span class="op">=</span> time.perf_counter()</span>
-<span id="cb32-23"><a href="#cb32-23" aria-hidden="true" tabindex="-1"></a>hull <span class="op">=</span> {m: [swept_hull(m, i) <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(df))] <span class="cf">for</span> m <span class="kw">in</span> METHODS}</span>
-<span id="cb32-24"><a href="#cb32-24" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f'swept hulls: </span><span class="sc">{</span><span class="bu">len</span>(METHODS)<span class="sc">}</span><span class="ss"> model(s) x </span><span class="sc">{</span><span class="bu">len</span>(df)<span class="sc">}</span><span class="ss"> rows in '</span></span>
-<span id="cb32-25"><a href="#cb32-25" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f'</span><span class="sc">{</span>time<span class="sc">.</span>perf_counter() <span class="op">-</span> _t0<span class="sc">:.1f}</span><span class="ss"> s'</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a>GEOMETRY_PLAN <span class="op">=</span> fields.plan_fields([<span class="st">'geometry'</span>])</span>
+<span id="cb32-7"><a href="#cb32-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-8"><a href="#cb32-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-9"><a href="#cb32-9" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> ring_at(method, et):</span>
+<span id="cb32-10"><a href="#cb32-10" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""The iFOV boundary on the surface at one epoch, as (lon, lat) pairs."""</span></span>
+<span id="cb32-11"><a href="#cb32-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.array([[r[<span class="st">'tarlon'</span>], r[<span class="st">'tarlat'</span>]] <span class="cf">for</span> r <span class="kw">in</span> (</span>
+<span id="cb32-12"><a href="#cb32-12" aria-hidden="true" tabindex="-1"></a>        fields.evaluate_fields(GEOMETRY_PLAN, et<span class="op">=</span>et, method<span class="op">=</span>method, target<span class="op">=</span>target,</span>
+<span id="cb32-13"><a href="#cb32-13" aria-hidden="true" tabindex="-1"></a>                               target_frame<span class="op">=</span>target_frame,</span>
+<span id="cb32-14"><a href="#cb32-14" aria-hidden="true" tabindex="-1"></a>                               aberration_correction<span class="op">=</span>aberration_correction,</span>
+<span id="cb32-15"><a href="#cb32-15" aria-hidden="true" tabindex="-1"></a>                               observer<span class="op">=</span>observer, sensor_frame<span class="op">=</span>sensor_frame,</span>
+<span id="cb32-16"><a href="#cb32-16" aria-hidden="true" tabindex="-1"></a>                               radii<span class="op">=</span>radii, tarid<span class="op">=</span>tarid, vector<span class="op">=</span>v)</span>
+<span id="cb32-17"><a href="#cb32-17" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> v <span class="kw">in</span> fov_points[::HULL_RAY_STRIDE])])</span>
+<span id="cb32-18"><a href="#cb32-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-19"><a href="#cb32-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-20"><a href="#cb32-20" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> swept_hull(method, i):</span>
+<span id="cb32-21"><a href="#cb32-21" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Union of the iFOV over the integration: hull of the rings at t0 and t0 + T."""</span></span>
+<span id="cb32-22"><a href="#cb32-22" aria-hidden="true" tabindex="-1"></a>    t0 <span class="op">=</span> df[<span class="st">'ET'</span>].iloc[i]</span>
+<span id="cb32-23"><a href="#cb32-23" aria-hidden="true" tabindex="-1"></a>    rings <span class="op">=</span> np.vstack([ring_at(method, t0), ring_at(method, t0 <span class="op">+</span> df[<span class="st">'INT_TIME_S'</span>].iloc[i])])</span>
+<span id="cb32-24"><a href="#cb32-24" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> shapely.geometry.MultiPoint(rings).convex_hull</span>
+<span id="cb32-25"><a href="#cb32-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-26"><a href="#cb32-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-27"><a href="#cb32-27" aria-hidden="true" tabindex="-1"></a>_t0 <span class="op">=</span> time.perf_counter()</span>
+<span id="cb32-28"><a href="#cb32-28" aria-hidden="true" tabindex="-1"></a>hull <span class="op">=</span> {m: [swept_hull(m, i) <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(df))] <span class="cf">for</span> m <span class="kw">in</span> METHODS}</span>
+<span id="cb32-29"><a href="#cb32-29" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f'swept hulls: </span><span class="sc">{</span><span class="bu">len</span>(METHODS)<span class="sc">}</span><span class="ss"> model(s) x </span><span class="sc">{</span><span class="bu">len</span>(df)<span class="sc">}</span><span class="ss"> rows in '</span></span>
+<span id="cb32-30"><a href="#cb32-30" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f'</span><span class="sc">{</span>time<span class="sc">.</span>perf_counter() <span class="op">-</span> _t0<span class="sc">:.1f}</span><span class="ss"> s'</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code>swept hulls: 1 model(s) x 421 rows in 14.2 s</code></pre>
@@ -1284,35 +1289,40 @@ The delivered diamond covers 58% of the swept iFOV. Same centre, same length, sa
 <div id="3e8f7327" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-05T17:22:51.730585Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-05T17:22:51.730438Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-05T17:22:51.759994Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-05T17:22:51.759244Z&quot;}}" data-execution_count="25">
 <details class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="co"># The angles and the local time, on a subset of rows: geometry_intersect resolves sincpt,</span></span>
-<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a><span class="co"># illumf, et2lst, subpnt and subslr, so it is the expensive call. A surface model that</span></span>
-<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a><span class="co"># SPICE refuses to accept simply contributes no rows; the comparison below then reports</span></span>
-<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a><span class="co"># the single run instead of failing the notebook.</span></span>
-<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a>SAMPLE <span class="op">=</span> <span class="bu">range</span>(<span class="dv">0</span>, <span class="bu">len</span>(df), <span class="dv">10</span>)</span>
-<span id="cb39-6"><a href="#cb39-6" aria-hidden="true" tabindex="-1"></a>KEYS <span class="op">=</span> [<span class="st">'tarlon'</span>, <span class="st">'tarlat'</span>, <span class="st">'taralt'</span>, <span class="st">'tardis'</span>, <span class="st">'incdnc'</span>, <span class="st">'emissn'</span>, <span class="st">'phase'</span>, <span class="st">'hr'</span>, <span class="st">'mn'</span>, <span class="st">'sc'</span>]</span>
-<span id="cb39-7"><a href="#cb39-7" aria-hidden="true" tabindex="-1"></a></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="co"># The angles and the local time, on a subset of rows: the field registry resolves</span></span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a><span class="co"># the primitives each field needs (sincpt, illumf, et2lst, subpnt, subslr), so this</span></span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a><span class="co"># is the expensive call. A surface model that SPICE refuses to accept simply</span></span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a><span class="co"># contributes no rows; the comparison below then reports the single run instead of</span></span>
+<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a><span class="co"># failing the notebook.</span></span>
+<span id="cb39-6"><a href="#cb39-6" aria-hidden="true" tabindex="-1"></a>SAMPLE <span class="op">=</span> <span class="bu">range</span>(<span class="dv">0</span>, <span class="bu">len</span>(df), <span class="dv">10</span>)</span>
+<span id="cb39-7"><a href="#cb39-7" aria-hidden="true" tabindex="-1"></a>KEYS <span class="op">=</span> [<span class="st">'tarlon'</span>, <span class="st">'tarlat'</span>, <span class="st">'taralt'</span>, <span class="st">'tardis'</span>, <span class="st">'incdnc'</span>, <span class="st">'emissn'</span>, <span class="st">'phase'</span>, <span class="st">'hr'</span>, <span class="st">'mn'</span>, <span class="st">'sc'</span>]</span>
 <span id="cb39-8"><a href="#cb39-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb39-9"><a href="#cb39-9" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> measure(method, i):</span>
-<span id="cb39-10"><a href="#cb39-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> spicefuncs.geometry_intersect(method, target, df[<span class="st">'ET'</span>].iloc[i], <span class="bu">int</span>(df[<span class="st">'pid'</span>].iloc[i]),</span>
-<span id="cb39-11"><a href="#cb39-11" aria-hidden="true" tabindex="-1"></a>                                         target_frame, aberration_correction, observer,</span>
-<span id="cb39-12"><a href="#cb39-12" aria-hidden="true" tabindex="-1"></a>                                         sensor_frame, radii, tarid, bsight)</span>
-<span id="cb39-13"><a href="#cb39-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb39-14"><a href="#cb39-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb39-15"><a href="#cb39-15" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> []</span>
-<span id="cb39-16"><a href="#cb39-16" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> method <span class="kw">in</span> METHODS:</span>
-<span id="cb39-17"><a href="#cb39-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span>:</span>
-<span id="cb39-18"><a href="#cb39-18" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> i <span class="kw">in</span> SAMPLE:</span>
-<span id="cb39-19"><a href="#cb39-19" aria-hidden="true" tabindex="-1"></a>            r <span class="op">=</span> measure(method, i)</span>
-<span id="cb39-20"><a href="#cb39-20" aria-hidden="true" tabindex="-1"></a>            rows.append({<span class="st">'method'</span>: method, <span class="st">'pid'</span>: <span class="bu">int</span>(df[<span class="st">'pid'</span>].iloc[i]),</span>
-<span id="cb39-21"><a href="#cb39-21" aria-hidden="true" tabindex="-1"></a>                         <span class="op">**</span>{k: r[k] <span class="cf">for</span> k <span class="kw">in</span> KEYS}})</span>
-<span id="cb39-22"><a href="#cb39-22" aria-hidden="true" tabindex="-1"></a>    <span class="cf">except</span> <span class="pp">RuntimeError</span> <span class="im">as</span> exc:</span>
-<span id="cb39-23"><a href="#cb39-23" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f'</span><span class="sc">{</span>method<span class="sc">}</span><span class="ss">: geometry_intersect failed — </span><span class="sc">{</span>exc<span class="sc">}</span><span class="ss">'</span>)</span>
-<span id="cb39-24"><a href="#cb39-24" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb39-25"><a href="#cb39-25" aria-hidden="true" tabindex="-1"></a>meas <span class="op">=</span> pd.DataFrame(rows)</span>
-<span id="cb39-26"><a href="#cb39-26" aria-hidden="true" tabindex="-1"></a>meas[<span class="st">'ltime_h'</span>] <span class="op">=</span> meas[<span class="st">'hr'</span>] <span class="op">+</span> meas[<span class="st">'mn'</span>] <span class="op">/</span> <span class="dv">60</span> <span class="op">+</span> meas[<span class="st">'sc'</span>] <span class="op">/</span> <span class="dv">3600</span></span>
-<span id="cb39-27"><a href="#cb39-27" aria-hidden="true" tabindex="-1"></a>meas <span class="op">=</span> meas[[<span class="st">'method'</span>, <span class="st">'pid'</span>, <span class="st">'tarlon'</span>, <span class="st">'tarlat'</span>, <span class="st">'taralt'</span>, <span class="st">'tardis'</span>,</span>
-<span id="cb39-28"><a href="#cb39-28" aria-hidden="true" tabindex="-1"></a>             <span class="st">'incdnc'</span>, <span class="st">'emissn'</span>, <span class="st">'phase'</span>, <span class="st">'ltime_h'</span>]]</span>
-<span id="cb39-29"><a href="#cb39-29" aria-hidden="true" tabindex="-1"></a>display(meas.head())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb39-9"><a href="#cb39-9" aria-hidden="true" tabindex="-1"></a>MEASURE_PLAN <span class="op">=</span> fields.plan_fields([<span class="st">'geometry'</span>, <span class="st">'illumination'</span>, <span class="st">'local_time'</span>])</span>
+<span id="cb39-10"><a href="#cb39-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-11"><a href="#cb39-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-12"><a href="#cb39-12" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> measure(method, i):</span>
+<span id="cb39-13"><a href="#cb39-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> fields.evaluate_fields(</span>
+<span id="cb39-14"><a href="#cb39-14" aria-hidden="true" tabindex="-1"></a>        MEASURE_PLAN, et<span class="op">=</span>df[<span class="st">'ET'</span>].iloc[i], method<span class="op">=</span>method, target<span class="op">=</span>target,</span>
+<span id="cb39-15"><a href="#cb39-15" aria-hidden="true" tabindex="-1"></a>        target_frame<span class="op">=</span>target_frame, aberration_correction<span class="op">=</span>aberration_correction,</span>
+<span id="cb39-16"><a href="#cb39-16" aria-hidden="true" tabindex="-1"></a>        observer<span class="op">=</span>observer, sensor_frame<span class="op">=</span>sensor_frame, radii<span class="op">=</span>radii, tarid<span class="op">=</span>tarid,</span>
+<span id="cb39-17"><a href="#cb39-17" aria-hidden="true" tabindex="-1"></a>        vector<span class="op">=</span>bsight, pid<span class="op">=</span><span class="bu">int</span>(df[<span class="st">'pid'</span>].iloc[i]))</span>
+<span id="cb39-18"><a href="#cb39-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-19"><a href="#cb39-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-20"><a href="#cb39-20" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> []</span>
+<span id="cb39-21"><a href="#cb39-21" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> method <span class="kw">in</span> METHODS:</span>
+<span id="cb39-22"><a href="#cb39-22" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span>:</span>
+<span id="cb39-23"><a href="#cb39-23" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> i <span class="kw">in</span> SAMPLE:</span>
+<span id="cb39-24"><a href="#cb39-24" aria-hidden="true" tabindex="-1"></a>            r <span class="op">=</span> measure(method, i)</span>
+<span id="cb39-25"><a href="#cb39-25" aria-hidden="true" tabindex="-1"></a>            rows.append({<span class="st">'method'</span>: method, <span class="st">'pid'</span>: <span class="bu">int</span>(df[<span class="st">'pid'</span>].iloc[i]),</span>
+<span id="cb39-26"><a href="#cb39-26" aria-hidden="true" tabindex="-1"></a>                         <span class="op">**</span>{k: r[k] <span class="cf">for</span> k <span class="kw">in</span> KEYS}})</span>
+<span id="cb39-27"><a href="#cb39-27" aria-hidden="true" tabindex="-1"></a>    <span class="cf">except</span> <span class="pp">RuntimeError</span> <span class="im">as</span> exc:</span>
+<span id="cb39-28"><a href="#cb39-28" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f'</span><span class="sc">{</span>method<span class="sc">}</span><span class="ss">: geometry failed — </span><span class="sc">{</span>exc<span class="sc">}</span><span class="ss">'</span>)</span>
+<span id="cb39-29"><a href="#cb39-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-30"><a href="#cb39-30" aria-hidden="true" tabindex="-1"></a>meas <span class="op">=</span> pd.DataFrame(rows)</span>
+<span id="cb39-31"><a href="#cb39-31" aria-hidden="true" tabindex="-1"></a>meas[<span class="st">'ltime_h'</span>] <span class="op">=</span> meas[<span class="st">'hr'</span>] <span class="op">+</span> meas[<span class="st">'mn'</span>] <span class="op">/</span> <span class="dv">60</span> <span class="op">+</span> meas[<span class="st">'sc'</span>] <span class="op">/</span> <span class="dv">3600</span></span>
+<span id="cb39-32"><a href="#cb39-32" aria-hidden="true" tabindex="-1"></a>meas <span class="op">=</span> meas[[<span class="st">'method'</span>, <span class="st">'pid'</span>, <span class="st">'tarlon'</span>, <span class="st">'tarlat'</span>, <span class="st">'taralt'</span>, <span class="st">'tardis'</span>,</span>
+<span id="cb39-33"><a href="#cb39-33" aria-hidden="true" tabindex="-1"></a>             <span class="st">'incdnc'</span>, <span class="st">'emissn'</span>, <span class="st">'phase'</span>, <span class="st">'ltime_h'</span>]]</span>
+<span id="cb39-34"><a href="#cb39-34" aria-hidden="true" tabindex="-1"></a>display(meas.head())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display">
 <div>
