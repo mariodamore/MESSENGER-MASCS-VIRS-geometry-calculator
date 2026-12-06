@@ -26,6 +26,31 @@ interface.
 
 All three run the same chunk function, so switching backend cannot change the numbers.
 
+## Amended 2026-12-06 — chunk-size switch for whole-archive reprocessing
+
+The driver for this ADR is full-archive reprocessing: every MASCS/VIRS granule,
+in one run. That makes chunk size a first-class knob, not an implementation
+detail. It is decided at the pipeline level, independent of the executor: the
+same chunk boundaries must result whether the executor is `serial`, `process`
+or `dask`.
+
+- `run(..., chunk_size=<n> | "auto")` is the switch. An explicit integer is
+  rows per chunk, used verbatim. `"auto"` is the default.
+- `"auto"` MUST be a pure function of the input and the *field plan* (ADR-003),
+  never of worker count — the determinism rule above binds the auto formula
+  too. Baseline target: **20 000 rows per chunk**, then scaled by the field
+  plan's primitive cost: `chunk_size = clamp(20000 * 6 / n_primitives,
+  2000, 100000)`. A `local_time`-only run (3 primitives) gets bigger chunks —
+  fewer, cheaper rows amortise per-chunk kernel state and output files; a
+  full-field run (6) sits at the baseline. The constants are starting values,
+  tuned from the first archive run and recorded in the manifest either way.
+- The resolved chunk size and count are recorded in the `RunManifest`, so a
+  reprocessed dataset can always be compared chunk-for-chunk with a previous
+  one.
+- Chunks are re-derivable, never stored: `chunk_size` is a performance
+  parameter only and MUST NOT change the merged result (ADR-006's
+  `merge_chunks()` is idempotent and sorted by `(pid, time_step)`).
+
 ## Resulting Specification
 - Chunking MUST be deterministic and independent of worker count: contiguous blocks of the
   input sorted by `pid`, of a configurable size. The same input and config MUST produce the
@@ -70,3 +95,5 @@ All three run the same chunk function, so switching backend cannot change the nu
 
 ## Waiver
 None.
+
+_Last updated: 2026-12-06 @ bddd4cc_

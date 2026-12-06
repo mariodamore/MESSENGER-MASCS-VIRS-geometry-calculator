@@ -59,9 +59,23 @@ the DOI resolves to reproducible source without a compatibility shim in the tree
 ## Verification
 - [ ] `python -c "import msgmascsgeo.spicefuncs as m; m.geometry_intersect"` → raises `AttributeError`
 - [ ] `python -c "import msgmascsgeo; print(msgmascsgeo.__version__)"` → `0.2.0`, matching `pyproject.toml`
-- [ ] `grep -rn "geometry_intersect\|row_to_shape" --include=*.py --include=*.ipynb --include=*.md .` → no hits outside `.ai/decisions/` and git history
+- [ ] `grep -rn "geometry_intersect\|row_to_shape" --include=*.py --include=*.ipynb
+      --include=*.md .` → no hits outside `.ai/decisions/`, git history, and the
+      migration commit's own diff. **Amended 2026-12-06:** the original check was
+      written when only `spicefuncs.py` used the API; `sis_footprint()`
+      (added 2026-12-04), both notebooks, and a provenance string in
+      `manifest.py` now reference it too — 13 call/mention sites across 5 files
+      at last count. The removal commit must delete or rewrite ALL of them:
+      `spicefuncs.geometry_intersect` + `row_to_shape` (the definitions),
+      `sis_footprint`'s internal call (it becomes the core of the new
+      `geometry_intersect`-replacement, per ADR-003's registry), both notebooks'
+      direct `geometry_intersect` calls and the `row_to_shape` docstring
+      mention, and the `manifest.py` GEOMETRY_DEFAULTS source string. The check
+      passes only when the grep is clean.
 - [ ] `python -m pytest tests -q` → passes against the new API
 - [ ] `manual:` execute `notebooks/SPICE_MASCS.ipynb` end to end with kernels installed → completes and reproduces the golden fixture within ADR-002 tolerances
 
 ## Waiver
 None.
+
+_Last updated: 2026-12-06 @ bddd4cc_

@@ -35,6 +35,14 @@ corner-index selection `[1,3,2,4]` documented in the VIRS CDR SIS.
 - The surface method MUST be an explicit enum with at least `DSK` and `ELLIPSOID`. Default
   MUST be `DSK`. Selecting `ELLIPSOID` MUST emit a runtime warning naming the constraint it
   works around, and any dataset written with it MUST carry a provenance column recording it.
+  **Amended 2026-12-06 — reproduction runs are exempt:** the warning fires once per process,
+  and a config constructed with `purpose="reproduction"` (an explicit enum value) does not
+  warn at all — it records the same provenance instead. Reason: the notebook's dual-run
+  design (ADR-009) computes run A on the ellipsoid *deliberately*, as the fidelity check
+  against the delivered product; warning on it would cry wolf on every page build. The
+  warning exists to catch the accidental ellipsoid — an analysis run silently degrading to
+  the sphere — and that is exactly what `purpose` separates: `default`/`analysis` warns,
+  `reproduction` records. The provenance column is written in both cases.
 - `read_pds()` MUST return rows carrying `pid`, `et`, `fov_vectors`, `int_time`, and MUST NOT
   require the caller to know the corner index order.
 - Kernel loading MUST be an explicit, idempotent operation on `GeometryConfig`
@@ -65,3 +73,5 @@ corner-index selection `[1,3,2,4]` documented in the VIRS CDR SIS.
 ## Waiver
 None. This ADR *enforces* the `00_CONSTRAINTS.md` rule against the ellipsoid rather than
 relaxing it.
+
+_Last updated: 2026-12-06 @ bddd4cc_
