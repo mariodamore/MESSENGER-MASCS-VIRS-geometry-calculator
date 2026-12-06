@@ -19,13 +19,15 @@ queryable after the fact — without changing a single computed number.
 - Full-mission reprocessing; the target is the bundled granule plus one orbit-day.
 
 ### Landed already
+- ADR-003..006 and ADR-011 implemented 2026-12-06 (fields registry, config+input,
+  executors+pipeline, output store, `compute`); ADR-007 executed the same day: the 0.2.0
+  break shipped, notebooks migrated, grep clean. Kernel-free Verification executed for
+  all; end-to-end runs with real kernels remain the Tier-2 cluster check.
 - ADR-008, `msgmascsgeo fetch-kernels` and the run manifest, implemented 2026-12-04. Pulled
   forward because the kernel data had been deleted and nothing kernel-dependent could be
   verified without it. It is the only ADR with code behind it so far.
 
 ## Upcoming Phases
-- **Release 0.2.0** — remove the 0.1.0 positional API, migrate the notebook, reconcile
-  `requirements.txt`, tag it (ADR-007).
 - **Geometry calibration** — use the geometry-only output to compare against the original PDS
   product and tune the DSK intersection; this is the first phase allowed to move the numbers,
   and it is measured against the ADR-002 golden fixture.
@@ -58,4 +60,4 @@ ADR-001 (strategy) ─┐
 ADR-003 and ADR-004 can be built together; ADR-006 needs the resolved field schema from
 ADR-003 and the chunk boundaries from ADR-005.
 
-_Last updated: 2026-12-06 @ d87803e_
+_Last updated: 2026-12-06 @ 2a63881_
