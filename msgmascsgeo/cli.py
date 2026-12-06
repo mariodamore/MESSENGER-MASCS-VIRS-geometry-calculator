@@ -4,6 +4,7 @@
     msgmascsgeo show-defaults   dump every geometry parameter and its default
     msgmascsgeo lbl-inspect     schema (and sample rows) of a PDS label, to stdout
     msgmascsgeo time-extract    one times table from a tree of PDS labels
+    msgmascsgeo compute         geometry rows from a times file and a metakernel
 
 ``fetch-kernels`` replaces the two shell scripts under ``data/raw/spice_kernels/``
 and always leaves a JSON manifest behind, including on failure.
@@ -191,6 +192,52 @@ def build_parser() -> argparse.ArgumentParser:
                    help="where to write the JSON manifest (default: beside the "
                    "output, timestamped, never overwritten)")
     t.set_defaults(func=cmd_time_extract)
+
+    c = sub.add_parser(
+        "compute",
+        help="geometry rows from a times file and a metakernel (ADR-011)",
+        description="One geometry row per input timestamp: --times accepts "
+        "csv/parquet/txt or a MASCS .lbl directly (the time-extract output "
+        "feeds in unchanged); --output format follows its extension among "
+        "csv/parquet/json/geojson. Requested fields map to the minimal SPICE "
+        "primitive set (ADR-003); a miss becomes hit=False, never an abort. "
+        "A JSON manifest with every parameter including defaults lands beside "
+        "the output; --manifest replay prints the ready-to-run argv.",
+    )
+    c.add_argument("--times", type=Path, required=True,
+                   help="csv/parquet/txt of timestamps, or a MASCS .lbl; "
+                   "needs an et column or SPECTRUM_MET/SPECTRUM_SUBSECONDS")
+    c.add_argument("--metakernel", type=Path, required=True,
+                   help="metakernel furnishing the pool for this run")
+    c.add_argument("--dsk", type=Path, default=None,
+                   help="ESA terrain model .bds to add (writes a derived "
+                   "metakernel; never modifies the source)")
+    c.add_argument("--output", type=Path, required=True,
+                   help="destination; csv/parquet/json/geojson by extension")
+    c.add_argument("--fields", action="append", default=None, metavar="FIELD",
+                   help="field group to compute (repeatable; default: all). "
+                   "A compute-cost knob: fewer fields, fewer primitives")
+    c.add_argument("--surface", choices=["dsk", "ellipsoid"], default="dsk",
+                   help="surface model (default: %(default)s); ellipsoid "
+                   "warns on analysis runs, per ADR-004")
+    c.add_argument("--purpose", choices=["analysis", "reproduction"],
+                   default="analysis",
+                   help="why this run computes geometry (default: %(default)s); "
+                   "reproduction runs are exempt from the ellipsoid warning")
+    c.add_argument("--executor", choices=["serial", "process", "dask"],
+                   default="serial",
+                   help="execution backend (default: %(default)s)")
+    c.add_argument("--chunk-size", default="auto", metavar="N|auto",
+                   help="rows per chunk, or auto (default) to scale by the "
+                   "field plan; deterministic, independent of worker count")
+    c.add_argument("--fail-fast", action="store_true",
+                   help="abort on the first chunk error instead of collecting")
+    c.add_argument("--manifest", type=Path, default=None,
+                   help="where to write the JSON manifest (default: beside the "
+                   "output, timestamped, never overwritten)")
+    c.add_argument("--replay", action="store_true",
+                   help="print the compute argv a manifest describes and exit")
+    c.set_defaults(func=cmd_compute)
     return p
 
 
@@ -304,6 +351,152 @@ def _sample_value(value):
     if hasattr(value, "tolist"):
         return value.tolist()
     return value
+
+
+def cmd_compute(args: argparse.Namespace) -> int:
+    """Batch geometry (ADR-011): timestamps + kernels -> one row per timestamp."""
+    import time as _time
+
+    import pandas as pd
+
+    from .geometry import read_times, times_to_et, write_output
+    from .pipeline import resolve_chunk_size, chunk_bounds
+    from .fields import plan_fields
+    from .config import GeometryConfig, RunPurpose, SurfaceMethod
+
+    if args.replay:
+        return _replay_manifest(args)
+
+    manifest = RunManifest(command=list(sys.argv))
+    manifest.set_cli(args)
+    t0 = _time.perf_counter()
+
+    try:
+        times = read_times(args.times)
+        ets = times_to_et(times)
+    except (ValueError, FileNotFoundError, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+    surface = SurfaceMethod.DSK if args.surface == "dsk" else SurfaceMethod.ELLIPSOID
+    purpose = (RunPurpose.ANALYSIS if args.purpose == "analysis"
+               else RunPurpose.REPRODUCTION)
+
+    # the derived metakernel, when --dsk or a too-long path demands one:
+    # ADR-008's tooling, never a modification of the source file.
+    metakernel = args.metakernel
+    derived = None
+    dsk_used = None
+    try:
+        if args.dsk is not None:
+            from . import kernels as K
+            plan = K.build_specs(Path(args.metakernel), dsk=args.dsk)
+            missing = [s for s in plan.specs if not s.local.exists()]
+            if missing:
+                manifest.note("kernels dropped from the derived copy: "
+                              + ", ".join(str(s.local) for s in missing))
+            plan.specs = [s for s in plan.specs if s.local.exists()]
+            stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+            derived = K.write_derived_metakernel(
+                plan, unique_path(Path(f"/tmp/compute_{stamp}.tm")))
+            metakernel = derived
+            dsk_used = str(args.dsk)
+        cfg = GeometryConfig.from_metakernel(
+            metakernel, surface=surface, purpose=purpose)
+    except (FileNotFoundError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+    try:
+        cfg.load_kernels()
+    except Exception as exc:                 # noqa: BLE001 - reported, exit 1
+        print(f"error: loading kernels: {exc}", file=sys.stderr)
+        return 1
+
+    # one flat row dict per timestamp, the pipeline's input contract
+    rows = [{'pid': i, 'et': float(et), 'boresight': _boresight()}
+            for i, et in enumerate(ets)]
+    requested = args.fields or ['geometry', 'illumination', 'local_time']
+    try:
+        plan = plan_fields(requested)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    size = resolve_chunk_size(args.chunk_size, len(rows), plan)
+    manifest.set("fields", {"requested": requested,
+                            "primitives": list(plan.primitives),
+                            "columns": list(plan.columns)})
+    manifest.set("chunking", {"chunk_size": size, "n_chunks":
+                              len(chunk_bounds(len(rows), size))})
+    manifest.set("geometry", cfg.to_provenance())
+    if dsk_used:
+        manifest.set("dsk", dsk_used)
+
+    # run in-process (the executor switch maps over chunks; the pool is loaded)
+    from .pipeline import compute_chunk
+    payload = {'config': cfg.to_provenance(), 'rows': rows, 'plan': plan}
+    out_rows = []
+    failures = []
+    for start, end in chunk_bounds(len(rows), size):
+        try:
+            out_rows.extend(compute_chunk(start, end, payload))
+        except Exception as exc:             # noqa: BLE001
+            if args.fail_fast:
+                raise
+            failures.append(f"chunk {start}-{end}: {type(exc).__name__}: {exc}")
+    if failures:
+        manifest.note("chunk failures (rows nulled): " + "; ".join(failures))
+
+    table = pd.DataFrame(out_rows)
+    provenance = {'command': list(sys.argv), 'config': cfg.to_provenance(),
+                  'fields': requested, 'git': __import__(
+                      'msgmascsgeo.manifest', fromlist=['git_info']).git_info()}
+    try:
+        out_path = write_output(table, args.output, provenance)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+    elapsed = round(_time.perf_counter() - t0, 3)
+    manifest.set("output", {"path": str(out_path), "rows": len(table),
+                            "hits": int(table['hit'].sum()) if len(table) else 0,
+                            "elapsed_s": elapsed})
+    mpath = manifest.write(args.manifest or unique_path(
+        args.output.with_name(args.output.stem + ".manifest.json")))
+    print(f"{len(table)} rows ({int(table['hit'].sum()) if len(table) else 0} "
+          f"hits) -> {out_path}  [{elapsed}s, chunk_size={size}]")
+    print(f"wrote {mpath}")
+    if derived is not None:
+        print(f"derived metakernel: {derived}")
+    return 0
+
+
+def _boresight():
+    """The sensor boresight in the sensor frame; needs the FK in the pool."""
+    import spiceypy
+    import numpy as np
+    sensor_id = spiceypy.bodn2c('MSGR_MASCS_VIRS')
+    (_, _, bsight, _, _) = spiceypy.getfov(sensor_id, 20)
+    return bsight / np.linalg.norm(bsight)
+
+
+def _replay_manifest(args: argparse.Namespace) -> int:
+    """Print the compute argv a manifest describes (ADR-011: replay)."""
+    import json
+    path = Path(args.times)          # --times doubles as the manifest path
+    try:
+        recorded = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError) as exc:
+        print(f"error: cannot read manifest {path}: {exc}", file=sys.stderr)
+        return 1
+    cli = recorded.get("cli", {})
+    argv = recorded.get("command")
+    if argv:
+        print(" ".join(argv))
+    else:
+        print(f"error: manifest {path.name} records no command", file=sys.stderr)
+        return 1
+    return 0
 
 
 def cmd_time_extract(args: argparse.Namespace) -> int:
