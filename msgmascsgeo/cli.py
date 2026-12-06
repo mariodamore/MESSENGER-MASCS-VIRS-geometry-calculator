@@ -2,9 +2,14 @@
 
     msgmascsgeo fetch-kernels   get the SPICE kernels a run needs, write a manifest
     msgmascsgeo show-defaults   dump every geometry parameter and its default
+    msgmascsgeo lbl-inspect     schema (and sample rows) of a PDS label, to stdout
+    msgmascsgeo time-extract    one times table from a tree of PDS labels
 
 ``fetch-kernels`` replaces the two shell scripts under ``data/raw/spice_kernels/``
 and always leaves a JSON manifest behind, including on failure.
+``lbl-inspect``/``time-extract`` (ADR-012) are the label-reading half of the
+pipeline: discover what a label carries, then turn a tree of labels into the
+times file ``compute`` (ADR-011) consumes.
 """
 
 from __future__ import annotations
@@ -136,6 +141,56 @@ def build_parser() -> argparse.ArgumentParser:
         help="output shape (default: %(default)s)",
     )
     d.set_defaults(func=cmd_show_defaults)
+
+    i = sub.add_parser(
+        "lbl-inspect",
+        help="print the schema (and optionally sample rows) of PDS labels",
+        description="Schema and sample records of MASCS/VIRS PDS labels, "
+        "gdalinfo-style, to stdout. Kernel-free; writes no file.",
+    )
+    i.add_argument("labels", type=Path, nargs="+", help="label files to inspect")
+    i.add_argument(
+        "--columns", action="append", default=None, metavar="NAME",
+        help="restrict the report to this column (repeatable; matched "
+        "case-insensitively)",
+    )
+    i.add_argument(
+        "--sample", type=int, default=0, metavar="N",
+        help="print the first N records after the schema (default: 0)",
+    )
+    i.add_argument(
+        "--format", choices=("table", "json", "csv"), default="table",
+        help="report shape (default: %(default)s)",
+    )
+    i.set_defaults(func=cmd_lbl_inspect)
+
+    t = sub.add_parser(
+        "time-extract",
+        help="one times table from a tree of PDS labels",
+        description="Walk a directory of MASCS/VIRS labels and write one row "
+        "per spectrum: the time tags, plus any product columns requested. "
+        "Kernel-free unless --sclk/--metakernel asks for ET.",
+    )
+    t.add_argument("--root", type=Path, default=Path("."),
+                   help="tree to walk (default: %(default)s)")
+    t.add_argument("--output", type=Path, required=True,
+                   help="destination; .parquet (recommended) or .csv by extension")
+    t.add_argument(
+        "--columns", action="append", default=None, metavar="NAME",
+        help="product column to carry through (repeatable), e.g. INT_TIME",
+    )
+    t.add_argument("--glob", default="*.lbl",
+                   help="label pattern under --root (default: %(default)s)")
+    t.add_argument("--sclk", type=Path, action="append", default=None,
+                   help="SCLK kernel for the et column; a leapseconds (LSK) "
+                   "kernel is also needed, as always with SCLK->ET. Repeatable "
+                   "(kernel-free without it)")
+    t.add_argument("--metakernel", type=Path, default=None,
+                   help="metakernel for the et column (alternative to --sclk)")
+    t.add_argument("--manifest", type=Path, default=None,
+                   help="where to write the JSON manifest (default: beside the "
+                   "output, timestamped, never overwritten)")
+    t.set_defaults(func=cmd_time_extract)
     return p
 
 
@@ -150,6 +205,201 @@ def cmd_show_defaults(args: argparse.Namespace) -> int:
         if "notebook_example" in spec:
             extra = f"   (notebook uses {spec['notebook_example']})"
         print(f"{name:<{width}}  {default!r:<45} {spec.get('source','')}{extra}")
+    return 0
+
+
+def _resolve_columns(label, requested: list[str] | None):
+    """Map requested names to the label's columns, or raise ValueError naming
+    what the label actually offers."""
+    if not requested:
+        return list(label.columns)
+    available = {c.name.upper(): c for c in label.columns}
+    picked = []
+    for name in requested:
+        col = available.get(name.upper())
+        if col is None:
+            raise ValueError(
+                f"no column {name!r} in {label.path.name}; available: "
+                f"{', '.join(c.name for c in label.columns)}"
+            )
+        picked.append(col)
+    return picked
+
+
+def _schema_rows(label, columns) -> list[dict]:
+    return [
+        {"name": c.name, "data_type": c.data_type, "start_byte": c.start_byte,
+         "bytes": c.nbytes, "items": c.items, "item_bytes": c.item_bytes,
+         "unit": c.unit}
+        for c in columns
+    ]
+
+
+def cmd_lbl_inspect(args: argparse.Namespace) -> int:
+    from .pds import PdsFormatError, read_label, iter_records
+
+    try:
+        labels = [read_label(p) for p in args.labels]
+    except (PdsFormatError, FileNotFoundError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+    reports = []
+    for label in labels:
+        try:
+            columns = _resolve_columns(label, args.columns)
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        report = {
+            "label": str(label.path),
+            "data_file": str(label.data_file),
+            "record_bytes": label.record_bytes,
+            "rows": label.rows,
+            "columns": _schema_rows(label, columns),
+        }
+        if args.sample:
+            names = [c.name for c in columns]
+            report["sample"] = [
+                {n: _sample_value(r[n]) for n in names}
+                for i, r in enumerate(iter_records(label, names))
+                if i < args.sample
+            ]
+        reports.append(report)
+
+    if args.format == "json":
+        print(json.dumps(reports, indent=2, default=str))
+        return 0
+    if args.format == "csv":
+        import csv
+        writer = csv.DictWriter(sys.stdout, fieldnames=[
+            "label", "name", "data_type", "start_byte", "bytes", "items",
+            "item_bytes", "unit"])
+        writer.writeheader()
+        for report in reports:
+            for col in report["columns"]:
+                writer.writerow({"label": report["label"], **col})
+        return 0
+
+    for report in reports:
+        print(f"label:        {report['label']}")
+        print(f"data file:    {report['data_file']}")
+        print(f"record bytes: {report['record_bytes']}   rows: {report['rows']}")
+        width = max(len(c["name"]) for c in report["columns"])
+        print(f"{'column':<{width}}  {'type':<24} {'start':>6} {'bytes':>6} "
+              f"{'items':>6}  unit")
+        for col in report["columns"]:
+            items = f"x{col['items']}" if col["items"] else ""
+            print(f"{col['name']:<{width}}  {col['data_type']:<24} "
+                  f"{col['start_byte']:>6} {col['bytes']:>6} {items:>6}  "
+                  f"{col['unit'] or ''}")
+        for row in report.get("sample", []):
+            print("  " + "  ".join(f"{k}={v!r}" for k, v in row.items()))
+        print()
+    return 0
+
+
+def _sample_value(value):
+    """Sample cell: vectors as lists, everything else as stored."""
+    if hasattr(value, "tolist"):
+        return value.tolist()
+    return value
+
+
+def cmd_time_extract(args: argparse.Namespace) -> int:
+    import time as _time
+
+    import pandas as pd
+
+    from .pds import PdsFormatError, read_label, iter_records
+
+    if args.output.suffix.lower() not in (".parquet", ".csv"):
+        print(f"error: --output must be .parquet or .csv, got "
+              f"{args.output.name}", file=sys.stderr)
+        return 1
+
+    manifest = RunManifest()
+    manifest.set_cli(args)
+    manifest.update("kernels",
+                    sclk=str(args.sclk) if args.sclk else None,
+                    metakernel=str(args.metakernel) if args.metakernel else None)
+
+    if args.metakernel or args.sclk:
+        # ET needs the time base only; furnishing the full metakernel would also
+        # load it here, which compute does again anyway. The SCLK (+ an LSK)
+        # suffices for spectrum_et; a metakernel implies the whole pool.
+        import spiceypy
+        spiceypy.kclear()
+        if args.metakernel:
+            spiceypy.furnsh(str(args.metakernel))
+        else:
+            for kernel in args.sclk:
+                spiceypy.furnsh(str(kernel))
+        sclk_loaded = spiceypy.ktotal("ALL")
+        if not sclk_loaded:
+            print("error: no kernel loaded from --sclk/--metakernel",
+                  file=sys.stderr)
+            return 1
+    else:
+        sclk_loaded = 0
+    manifest.set("kernels_loaded", sclk_loaded)
+
+    t0 = _time.perf_counter()
+    labels = sorted(args.root.rglob(args.glob))
+    if not labels:
+        print(f"error: no {args.glob} under {args.root}", file=sys.stderr)
+        return 1
+
+    frames = []
+    per_file = {}
+    for lbl_path in labels:
+        try:
+            label = read_label(lbl_path)
+            columns = _resolve_columns(label, args.columns)
+            names = [c.name for c in columns]
+            rows = list(iter_records(label, names))
+        except (PdsFormatError, ValueError, OSError) as exc:
+            # a broken label means the tree or the download is suspect:
+            # abort loudly, write nothing (ADR-012 contract).
+            print(f"error: {lbl_path}: {exc}", file=sys.stderr)
+            return 1
+        per_file[str(lbl_path.relative_to(args.root))] = len(rows)
+        frame = pd.DataFrame(rows)
+        frame.insert(0, "source_file", str(lbl_path.relative_to(args.root)))
+        frame.insert(1, "row", range(len(rows)))
+        frames.append(frame)
+
+    table = pd.concat(frames, ignore_index=True)
+    if sclk_loaded:
+        import spiceypy
+        from .spicefuncs import spectrum_et
+
+        partition = 1
+        et = [spectrum_et(m, s, partition=partition)
+              for m, s in zip(table["SPECTRUM_MET"], table["SPECTRUM_SUBSECONDS"])]
+        table["et"] = et
+        manifest.note("et from spicefuncs.spectrum_et() (ms->us SCLK rule)")
+
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    if args.output.suffix.lower() == ".parquet":
+        table.to_parquet(args.output, index=False)
+    else:
+        table.to_csv(args.output, index=False)
+
+    manifest.set("labels", {
+        "root": str(args.root), "glob": args.glob,
+        "files_matched": len(labels), "rows_total": len(table),
+        "rows_per_file": per_file,
+    })
+    manifest.set("columns", {"requested": args.columns or [],
+                             "elapsed_s": round(_time.perf_counter() - t0, 3)})
+    path = manifest.write(args.manifest or unique_path(
+        args.output.with_suffix(".manifest.json")))
+    print(f"{len(table)} rows from {len(labels)} labels -> {args.output}")
+    print(f"wrote {path}")
+    if sclk_loaded:
+        import spiceypy
+        spiceypy.kclear()
     return 0
 
 
