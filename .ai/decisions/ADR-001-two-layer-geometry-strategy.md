@@ -1,5 +1,5 @@
 # ADR-001: Two-layer geometry strategy — spiceypy core, planetary_coverage for coverage only
-- **Status:** Proposed
+- **Status:** Active
 - **Date:** 2026-12-04
 - **Scope:** `msgmascsgeo/*`, `pyproject.toml`, `requirements.txt`
 - **Author:** Lean SDD session 2026-12-04
@@ -20,11 +20,13 @@ plotting-centric.
 ## Decision
 Split by layer rather than choosing one library.
 
-- **Compute layer (`msgmascsgeo.geometry`)**: `spiceypy` only. Owns every number written to
-  an output file. No `planetary_coverage` import on this path.
-- **Coverage layer (`msgmascsgeo.coverage`)**: `planetary_coverage` for mission-planning and
-  coverage visualisation — survey footprints, local-time and incidence distributions over an
-  orbit, comparison of planned vs observed coverage.
+- **Compute layer**: `spiceypy` only. Owns every number written to an output file. In the
+  2026-12-06 code shape this layer is `msgmascsgeo.spicefuncs.py` (geometry primitives) and
+  the future `compute` of ADR-011; the module names `geometry.py`/`coverage.py` of the
+  original proposal apply when ADR-011 lands.
+- **Coverage layer (`msgmascsgeo.coverage`, future)**: `planetary_coverage` for
+  mission-planning and coverage visualisation — survey footprints, local-time and incidence
+  distributions over an orbit, comparison of planned vs observed coverage.
 
 The two layers share the kernel-loading config (ADR-004) but never share computation. A
 quantity produced by the coverage layer is never written into a product dataset.
@@ -33,8 +35,12 @@ quantity produced by the coverage layer is never written into a product dataset.
 - `msgmascsgeo.geometry` and everything it imports MUST NOT import `planetary_coverage`.
 - `msgmascsgeo.coverage` MUST be importable without a PDS file present, and MUST NOT be
   imported by `msgmascsgeo.geometry`, `msgmascsgeo.pipeline` or `msgmascsgeo.output`.
-- `planetary_coverage` MUST be declared as an optional extra (`msgmascsgeo[coverage]`), not a
-  hard requirement of the base install, so the compute path stays installable without it.
+- `planetary_coverage` MUST be an optional extra, not a hard requirement of the base
+  install. **Amended 2026-12-06:** the extra is `msgmascsgeo[kernels]`, because the kernel
+  acquisition layer (ADR-008) uses planetary_coverage for metakernel parsing and downloads —
+  not `msgmascsgeo[coverage]` as originally written; there is no coverage module yet. The
+  compute path (spicefuncs, the PDS reader, the future compute) stays installable and
+  runnable without it, and `kernels.py` imports it lazily with a clear error.
 - Every field in a product dataset MUST be traceable to a `spiceypy` call; the coverage layer
   MUST NOT contribute columns to product datasets.
 
@@ -52,9 +58,18 @@ quantity produced by the coverage layer is never written into a product dataset.
   The coverage layer is documentation, not measurement.
 
 ## Verification
-- [ ] `python -c "import msgmascsgeo.geometry, msgmascsgeo.pipeline, msgmascsgeo.output"` → succeeds with `planetary_coverage` not installed
-- [ ] `grep -rn "planetary_coverage" msgmascsgeo/geometry.py msgmascsgeo/pipeline.py msgmascsgeo/output.py` → no matches
-- [ ] `python -c "import msgmascsgeo.coverage"` → succeeds when the `[coverage]` extra is installed
+
+Human approval 2026-12-06 (amended to the implemented module layout).
+
+- [x] the compute path imports without `planetary_coverage`: the PDS reader tests run
+      kernel-free and dependency-free (`pytest tests/test_pds_reader.py -q` → 15 passed,
+      2026-12-06; `import msgmascsgeo.pds` does not import planetary_coverage)
+- [x] `grep -rn "import planetary_coverage" msgmascsgeo/` → matches only in `kernels.py`,
+      and only inside `_require_planetary_coverage()` / `parse_metakernel` / `download` /
+      `verify_metakernel` (lazy, error-messaged) — never in `spicefuncs.py` or `pds.py`
+- [ ] `python -c "import msgmascsgeo.coverage"` → deferred until the coverage module
+      exists; not required for `Active` because the decision's compute-layer guarantees
+      are the ones in force today
 
 ## Waiver
 None.

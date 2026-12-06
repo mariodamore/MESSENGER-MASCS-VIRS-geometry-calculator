@@ -23,16 +23,14 @@
       Publishing needs `MASCS_DSK=<mercury_m*.bds> make page` on the cluster.
 - [x] Machine paths out of the notebooks (2026-12-06): repo-root `.env` (gitignored)
       via a stdlib loader in each setup cell; msgmascsgeo untouched.
-- [ ] Human review of the nine `Proposed` ADRs (ADR-001..008 dated 2026-12-04,
-      ADR-010 dated 2026-12-05, ADR-011 dated 2026-12-06). ADR-009, ADR-012 and ADR-013
-      are `Active` (012 and 013 human-approved and verified 2026-12-06).
-      ADR-001..007 are planning records, unverified. ADR-008 (kernel acquisition tool and run
-      manifest) is already implemented and mostly verified; it needs approval to become
-      `Active`, or it is code without a decision behind it.
-- [ ] Blocked on one approval only: ADR-002 (verification harness) gates the rest of the plan,
-      so approving it alone unblocks the next piece of work.
-- [ ] ADR-008 is implemented and verified (kernel-tool and granule checks); it needs
-      approval to become `Active`.
+- [ ] Human review of the four remaining `Proposed` ADRs: ADR-003 (field registry),
+      ADR-004 (config + read_pds), ADR-011 (compute CLI — depends on 003), and the
+      deferred heavy trio ADR-005 (chunked execution) / ADR-006 (GeoParquet store) /
+      ADR-007 (0.2.0 API break). Reviewer recommendation 2026-12-06: 003+004 are the
+      gate for 011; 005/006/007 postpone until a real need shows.
+- [ ] ADR-001/002/008/010 are `Active` as of 2026-12-06 (001 and 002 amended to the
+      implemented reality before activation; 002's Tier-2 golden checks stay open and
+      gate ADR-003..007).
 
 ## NEXT
 - [ ] Enable GitHub Pages (Settings → Pages → deploy from branch → `/docs`).
@@ -46,7 +44,8 @@
       canary (`make test-download`). Found and fixed a real bug: `_link_dir` left
       the short symlink dangling, breaking any write through it on a fresh machine.
       Details: `.ai/archive/2026-12-06-project-page.md`.
-- [ ] Approve or amend ADR-002: Tier-2 golden-fixture tests still open; Tier-1 exists.
+- [ ] Capture the ADR-002 Tier-2 golden fixture (Tier 2 is the only open part of the
+      now-Active harness; gates ADR-003..007).
 - [ ] Capture the ADR-002 golden fixture. On the cluster, point
       `--metakernel` at `extras/mk_mod/*.tm` and `--kernels-dir` at the existing tree.
 - [ ] ADR-003 field registry: unlocks both requested use cases (local-time-only table,
@@ -117,4 +116,4 @@
 - Debt: the docs render needs quarto + quartodoc, and quartodoc required a pydantic
   upgrade (2.8.2 → 2.12.5) in the `datascience` env to import at all. — Impact: low
 
-_Last updated: 2026-12-06 @ f4e6e9c_
+_Last updated: 2026-12-06 @ d87803e_

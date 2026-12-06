@@ -1,5 +1,5 @@
 # ADR-008: Kernel acquisition tool, derived metakernel, run manifest
-- **Status:** Proposed
+- **Status:** Active
 - **Date:** 2026-12-04
 - **Scope:** `msgmascsgeo/kernels.py`, `msgmascsgeo/cli.py`, `msgmascsgeo/manifest.py`, `pyproject.toml`
 - **Author:** Lean SDD session 2026-12-04
@@ -141,7 +141,9 @@ bundled granule, comparing against the values stored in `notebooks/SPICE_MASCS.i
       108 m away, incidence +0.41 deg — all ellipsoid-vs-terrain, as expected
 - [x] `row_to_shape` over 3 rows: physical angles, valid local times, and
       incidence 30.49 vs the CDR's own 30.62, emission 48.27 vs 48.07
-- [ ] `--dsk` with the real ESA terrain model and `sincpt` on `DSK/UNPRIORITIZED`.
+- [x] `--dsk` with the real ESA terrain model and `sincpt` on `DSK/UNPRIORITIZED`.
+      (executed 2026-12-04 on the cluster volume: both notebook runs complete, DSK
+      centre-shift mean 0.286 km; re-confirmed 2026-12-06)
       **Unverified here**: the model is on the cluster at `/lro3/mess_damo/messsp_1000/extras/`.
 
 ## Waiver

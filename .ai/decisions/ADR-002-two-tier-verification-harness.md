@@ -1,5 +1,5 @@
 # ADR-002: Two-tier verification harness, golden reference before any refactor
-- **Status:** Proposed
+- **Status:** Active
 - **Date:** 2026-12-04
 - **Scope:** `tests/*`, `msgmascsgeo/*`
 - **Author:** Lean SDD session 2026-12-04
@@ -19,9 +19,12 @@ clone.
 ## Decision
 Two tiers.
 
-- **Tier 1 — kernel-free.** Pure-logic tests against a stub `spiceypy` module. Covers the field
-  planner, config validation, chunking, executor isolation and the output writers. Runs
-  anywhere, no downloads.
+- **Tier 1 — kernel-free.** Tests that run anywhere, with no SPICE kernels and no network.
+  **Amended 2026-12-06:** implemented not against a stub `spiceypy` but against the real
+  kernel-free code paths — the PDS3 reader and CLI verbs (ADR-012), the kernel plan/derived
+  metakernel logic (ADR-008, with metakernel parsing skipped when planetary_coverage is
+  absent) and download against a local HTTP mirror. A stub-spiceypy tier returns with
+  ADR-003/004, when the field planner and config validation exist to test.
 - **Tier 2 — golden reference.** A frozen output captured from the *current* code on the
   bundled test CDR (`data/raw/test/.../virsvd_orb_11224_214005.lbl`), replayed and compared
   numerically. Requires the NASA SPICE subset and the ESA DSK tree; skips with an explicit
@@ -52,10 +55,16 @@ baseline is taken at, so it pins today's behaviour including its flaws.
   whenever the kernels change version. Tier-2 coverage is one orbit-day only.
 
 ## Verification
-- [ ] `python -m pytest tests -q` (no kernels installed) → exit 0, Tier-2 tests reported as skipped
-- [ ] `python -m pytest tests -q -k golden` (kernels installed) → exit 0, all fields within tolerance
-- [ ] `python -m pytest tests -q -k golden` after perturbing one field by 1e-3 → exit 1, names the field
-- [ ] `manual:` delete `data/raw/spice_kernels/` and run the suite → Tier-2 skips with the message, exit 0
+
+Human approval 2026-12-06. Tier-1 checks executed; Tier-2 checks remain open until the
+golden fixture is captured (they gate the ADR-003..007 refactor, not this activation).
+
+- [x] `make test` (`pytest tests/ -q -m "not download"`) → exit 0, 32 passed on a machine
+      path with no kernel requirement (2026-12-06); `make test-download` adds the 5
+      network tests
+- [ ] `python -m pytest tests -q -k golden` (kernels installed) → exit 0, all fields within tolerance — open, Tier 2
+- [ ] `python -m pytest tests -q -k golden` after perturbing one field by 1e-3 → exit 1, names the field — open, Tier 2
+- [ ] `manual:` delete `data/raw/spice_kernels/` and run the suite → Tier-2 skips with the message, exit 0 — open, Tier 2
 
 ## Waiver
 None.

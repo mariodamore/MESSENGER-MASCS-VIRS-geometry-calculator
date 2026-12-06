@@ -1,5 +1,5 @@
 # ADR-010: Basemap context for the example figures, as committed cutouts
-- **Status:** Proposed
+- **Status:** Active
 - **Date:** 2026-12-05
 - **Scope:** `scripts/*`, `data/processed/*`, `notebooks/*`
 - **Author:** Lean SDD session 2026-12-05
@@ -89,7 +89,7 @@ Executed 2026-12-05 on this machine with the local mosaic.
       present, and the three figures carry the basemap; `docs/index.html` 1.51 MB
 - [x] the display stretch (2nd-98th percentile) is applied in the figure only: the committed
       tiles are byte-identical before and after the notebook runs
-- [ ] `manual:` open the page → the track figure reads as a map with the granule's red thread
+- [x] `manual:` open the page → the track figure reads as a map with the granule's red thread (reviewed by the human on the published page, 2026-12-06)
       across it, and the zoom panels show terrain under the footprints
 
 _Last updated: 2026-12-05 @ 05f7a25_
