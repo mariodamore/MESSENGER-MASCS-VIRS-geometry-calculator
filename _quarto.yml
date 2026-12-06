@@ -1,0 +1,73 @@
+project:
+  type: website
+  output-dir: docs
+  render:
+    - index.ipynb
+    - cli.qmd
+    - reference/**/*.qmd
+
+format:
+  html:
+    theme:
+      dark: superhero
+      light: litera
+    toc: true
+    page-layout: full     # Full width, no sidebar or margin
+    code-fold: true       # executable cells collapsed; plain markdown blocks unaffected
+
+website:
+  title: msgmascsgeo
+  repo-url: https://github.com/mariodamore/MESSENGER-MASCS-VIRS-geometry-calculator
+  twitter-card: true
+  open-graph: true
+  repo-actions: [issue]
+  navbar:
+    background: primary
+    search: true
+    left:
+      - href: index.ipynb
+        text: Home
+      - href: cli.html
+        text: CLI
+      - href: reference/index.qmd
+        text: API
+  sidebar:
+    style: floating
+    contents:
+      - index.ipynb
+      - cli.qmd
+      - reference/_sidebar.yml
+
+metadata-files:
+  - reference/_sidebar.yml
+
+quartodoc:
+  package: msgmascsgeo
+  sidebar: reference/_sidebar.yml
+  css: reference/_styles-quartodoc.css
+  sections:
+    - title: Geometry
+      desc: SPICE geometry for MASCS/VIRS footprints (needs a loaded kernel pool).
+      contents:
+        - spicefuncs.spectrum_et
+        - spicefuncs.sis_footprint
+        - spicefuncs.geometry_intersect
+    - title: Kernels
+      desc: Metakernel parsing, kernel resolution and acquisition (ADR-008).
+      contents:
+        - kernels.parse_metakernel
+        - kernels.build_specs
+        - kernels.write_derived_metakernel
+        - kernels.download
+        - kernels.verify_metakernel
+    - title: PDS labels
+      desc: PDS3 fixed-width label reader (ADR-012), kernel-free.
+      contents:
+        - pds.read_label
+        - pds.iter_records
+        - pds.parse_odl
+    - title: Run manifest
+      desc: Reproducibility manifest written beside every artifact.
+      contents:
+        - manifest.RunManifest
+        - manifest.runtime_info

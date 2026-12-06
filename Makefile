@@ -1,5 +1,5 @@
 .PHONY: clean data lint requirements sync_data_to_s3 sync_data_from_s3 page page-sync \
-page-run page-html
+page-run page-html docs docs-sync docs-render test test-download
 
 #################################################################################
 # GLOBALS                                                                       #
@@ -62,12 +62,42 @@ endif
 test_environment:
 	$(PYTHON_INTERPRETER) test_environment.py
 
-## Build the whole project page: jupytext -> execute -> docs/index.html.
+## Build the whole project page: jupytext -> execute -> docs/index.html, then the
+## Quarto site (API + CLI pages) around it.
 ## Run it where the ESA DSK terrain model lives to include the DTM result; without the DSK
 ## the notebook runs the ellipsoid reproduction only and says so on the page.
 ## Requires jupytext + nbconvert (the conda env used for the notebooks).
-page: page-sync page-run page-html
+page: page-sync page-run page-html docs
 	@echo "GitHub Pages: Settings > Pages > Source 'Deploy from a branch' > /docs (branch develop or main)"
+
+## Run the kernel-free test suite (Tier 1: no SPICE kernels, no data volume,
+## no network). The download tests are excluded; run them with test-download.
+test:
+	$(PYTHON_INTERPRETER) -m pytest tests/ -q -m "not download"
+
+## Download tests, on top of `make test`: the ADR-008 download() path against a
+## minimal local HTTP mirror, plus one real fetch of the three text kernels
+## (LSK, PCK, SCLK, a few hundred KB) from the NASA archive. Needs network.
+test-download: test
+	$(PYTHON_INTERPRETER) -m pytest tests/test_kernels_download.py -m download
+
+## Build the Quarto site: the landing page from the executed notebook plus the
+## quartodoc API reference. Needs quarto + quartodoc; never executes the
+## notebook, so the page re-renders from a committed notebook without kernels
+## (ADR-013).
+docs: page-html docs-render
+	@echo "wrote docs/ ($$(du -sh docs | cut -f1))"
+
+## Regenerate the API reference from the msgmascsgeo docstrings.
+docs-sync:
+	$(PYTHON_INTERPRETER) -m quartodoc build
+
+## Render the Quarto site into docs/ (index.html, cli.html, reference/,
+## search.json, site_libs/). index.ipynb must be staged first (page-html).
+docs-render:
+	$(PYTHON_INTERPRETER) -m quartodoc build >/dev/null
+	-quarto render
+	@touch docs/.nojekyll
 
 ## notebooks/SPICE_MASCS.py is the source, the .ipynb its build product: convert with jupytext.
 ## No execution, so it needs neither kernels nor data.
@@ -80,17 +110,13 @@ page-sync:
 page-run:
 	$(PYTHON_INTERPRETER) -m jupyter nbconvert --to notebook --execute --inplace notebooks/SPICE_MASCS.ipynb
 
-## Render docs/index.html from the executed notebook, with collapsible code cells
-## (notebooks/templates/collapsible: nbconvert's lab template plus inline CSS/JS).
-## Does not execute, so the page can be rebuilt from a committed notebook anywhere.
+## Stage the executed notebook as index.ipynb at the repo root (gitignored), the
+## Quarto site's source for the landing page (ADR-013). Does not execute, so the
+## page can be refreshed from a committed notebook anywhere; Quarto renders it
+## with code-fold instead of the old nbconvert collapsible template.
 page-html:
-	$(PYTHON_INTERPRETER) -m jupyter nbconvert --to html --template collapsible \
-		--TemplateExporter.extra_template_basedirs=$(PROJECT_DIR)/notebooks/templates \
-		--output-dir docs --output index.html notebooks/SPICE_MASCS.ipynb
-# Re-created here as well as committed, so a wiped docs/ still rebuilds into a
-# site GitHub Pages serves without running Jekyll over it.
-	@touch docs/.nojekyll
-	@echo "wrote docs/index.html ($$(du -h docs/index.html | cut -f1))"
+	@cp notebooks/SPICE_MASCS.ipynb index.ipynb
+	@echo "staged index.ipynb ($$(du -h index.ipynb | cut -f1))"
 
 #################################################################################
 # PROJECT RULES                                                                 #

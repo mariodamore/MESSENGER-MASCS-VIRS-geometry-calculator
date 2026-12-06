@@ -1,0 +1,192 @@
+---
+title: "Command-line interface"
+---
+
+The landing page of this site is the worked example,
+[recomputed observation geometry](index.html), rendered from
+`notebooks/SPICE_MASCS.ipynb` by `make page` (ADR-009, ADR-013). This site
+adds the internals: the [API reference](reference/index.qmd) documents the
+`msgmascsgeo` package — SPICE geometry, kernel resolution, the PDS3 label
+reader and the run manifest — and this page documents the CLI verb by verb.
+Every command writes a JSON run manifest beside its artifact (ADR-008), so
+each result can be traced back to the exact inputs and options that produced
+it.
+
+```
+msgmascsgeo fetch-kernels   # resolve + download the kernel set (ADR-008)
+msgmascsgeo show-defaults   # print the computed geometry defaults
+msgmascsgeo lbl-inspect     # schema / sample of a PDS3 label (ADR-012)
+msgmascsgeo time-extract    # walk a tree of .lbl → times table (ADR-012)
+```
+
+The pipeline the verbs implement:
+
+```
+fetch-kernels → [lbl-inspect] → time-extract → compute (ADR-011, pending)
+   kernels        explore          times file     geometry
+```
+
+`lbl-inspect` and `time-extract` are **kernel-free by default**: they read
+only the PDS labels, so they run on any machine without SPICE data. Only
+asking for an `et` column pulls in kernels.
+
+## `msgmascsgeo fetch-kernels`
+
+Resolve every `KERNELS_TO_LOAD` entry of a metakernel to a local path,
+download what is missing from a remote mirror, and record the whole plan in a
+manifest. This is the ADR-008 replacement for the hand-run shell scripts: the
+source metakernel is never modified — anything that changes the kernel list
+(a terrain model, a relocated tree) goes into a *derived* copy written
+beside it.
+
+```bash
+# full setup from the repo's bundled metakernel
+msgmascsgeo fetch-kernels
+
+# the ESA DSK terrain model is not on the NASA archive: point at it explicitly
+msgmascsgeo fetch-kernels --dsk /path/to/mercury_m005.bds
+
+# cheap partial setup, or just a report
+msgmascsgeo fetch-kernels --only 'lsk/*' --only 'sclk/*'
+msgmascsgeo fetch-kernels --dry-run --json
+```
+
+Key options:
+
+- `--metakernel PATH` — the source metakernel (default: the repo's bundled
+  `msgr_2011_v10_110812_110812.tm`).
+- `--kernels-dir PATH` — use this kernel tree instead of the metakernel's own
+  `PATH_VALUES`; an existing tree is reused, never re-downloaded.
+- `--dsk PATH` — the exact DSK terrain model file. It replaces any DSK the
+  metakernel already lists and is the **only** option that produces a
+  modified derived metakernel.
+- `--only GLOB` (repeatable) — restrict to matching entries, e.g. `lsk/*`,
+  `*.tls`; useful for a cheap partial setup.
+- `--no-download` — never download; fail loudly if something selected is
+  missing. `--force` — re-download even when the local file exists.
+- `--dry-run` — resolve and report the plan, write nothing but the manifest.
+- `--symlink PATH` / `--no-shorten` — SPICE silently truncates metakernel
+  paths at ~80 characters (well under the documented 255), so long trees are
+  reached through a short symlink (default `/tmp/msgmascsgeo_kernels`);
+  `--no-shorten` forbids that and fails instead.
+- `--n-threads N` — parallel downloads (default: the machine's CPU count).
+- `--hash-kernels` — sha256 for every kernel in the manifest (slow on the
+  multi-hundred-MB SPK/CK files).
+- `--json` — print the resolved plan as JSON.
+
+On any failure the command still writes a manifest naming what is missing —
+a half-truth (a derived metakernel listing absent files) is removed rather
+than left behind.
+
+## `msgmascsgeo show-defaults`
+
+Prints every geometry parameter the library accepts, its default, and where
+that default comes from — the bridge between the notebook's constants and the
+package API. Kernel-free, no file output.
+
+```bash
+msgmascsgeo show-defaults
+msgmascsgeo show-defaults --format json
+```
+
+The table form looks like:
+
+```
+sensor                 'MSGR_MASCS_VIRS'                             notebooks/SPICE_MASCS.py
+target_frame           'IAU_MERCURY'                                 notebooks/SPICE_MASCS.py
+aberration_correction  'LT+S'              notebooks/SPICE_MASCS.py and msgmascsgeo/spicefuncs.py
+surface_method         'DSK/UNPRIORITIZED/SURFACES = "199"'          notebooks/SPICE_MASCS.py
+fov_steps              120                 notebooks/SPICE_MASCS.py (steps = 12*10)
+```
+
+Values marked *resolved at runtime* (`sensor_frame` via `spiceypy.getfov`,
+`radii` via `spiceypy.bodvrd`) cannot have static defaults. The JSON form is
+the same registry machine-readable, ready to feed a `compute` run.
+
+## `msgmascsgeo lbl-inspect`
+
+Schema — and optionally sample rows — of one or more PDS labels, gdalinfo
+style, to stdout. It reads the PDS3 fixed-width definitions directly
+(`msgmascsgeo.pds`, ADR-012), not the fiona/ogr GIS stack, which silently
+drops the wide `TARGET_*_SET` columns on some granules. Kernel-free, writes
+no file: this is the "what is even in this product" tool to run before
+committing to a column set.
+
+```bash
+# full schema
+msgmascsgeo lbl-inspect path/to/virsvd_orb_11224_214005.lbl
+
+# a few rows of two columns, machine-readable
+msgmascsgeo lbl-inspect granule.lbl --columns SPECTRUM_MET --columns INT_TIME \
+    --sample 3 --format json
+
+# the schema alone, as CSV (one row per column, easy to diff between volumes)
+msgmascsgeo lbl-inspect *.lbl --format csv
+```
+
+- `labels...` — one or more label files; each gets its own report block.
+- `--columns NAME` (repeatable, case-insensitive) — restrict the report; an
+  unknown name aborts with the list of what the label actually offers.
+- `--sample N` — print the first N records after the schema.
+- `--format table|json|csv` — `table` is for humans; `json` emits a list of
+  per-label records (`label`, `data_file`, `record_bytes`, `rows`,
+  `columns`, optional `sample`); `csv` flattens the schema to one row per
+  column.
+
+The table shows each column's PDS data type, `START_BYTE`, width, vector
+shape (`items` × `item_bytes`) and unit — enough to catch the layout traps
+(overlapping or out-of-record `START_BYTE`s, as in the known-bad `virsvd.fmt`
+shipped in some recovered volumes) before any data is read.
+
+## `msgmascsgeo time-extract`
+
+Walk a directory tree of PDS labels and write **one row per spectrum**: the
+time tags, plus any product columns requested. This decouples reading labels
+from geometry generation — its parquet output is exactly what `compute
+--times` (ADR-011) will consume.
+
+```bash
+# kernel-free: time tags only
+msgmascsgeo time-extract --root data/cdr/ --output times.parquet
+
+# with product columns, plus et (SCLK + LSK are both needed for SCLK -> ET)
+msgmascsgeo time-extract --root data/cdr/ --output times.parquet \
+    --columns INT_TIME --columns SPECTRUM_UTC_TIME \
+    --sclk $KERNELS/sclk/messenger_2548.tsc \
+    --sclk $KERNELS/lsk/naif0011.tls
+```
+
+- `--root DIR` — tree to walk (default: `.`).
+- `--output FILE` — destination, **required**; `.parquet` (recommended) or
+  `.csv` by extension, nothing else.
+- `--columns NAME` (repeatable) — product columns carried through, e.g.
+  `INT_TIME`, `SPECTRUM_UTC_TIME`. Matched case-insensitively; an unknown
+  name aborts naming the available ones.
+- `--glob PATTERN` — label pattern under `--root` (default `*.lbl`).
+- `--sclk PATH` (repeatable) / `--metakernel PATH` — furnish kernels and add
+  an `et` column via `spicefuncs.spectrum_et()`, which applies the
+  millisecond→microsecond SCLK rule correctly (the trap documented in the
+  notebook's §5). `--sclk` needs the SCLK **and** an LSK; `--metakernel`
+  implies the whole pool.
+- `--manifest PATH` — where to write the JSON manifest (default: beside the
+  output, timestamped, never overwritten).
+
+Output columns: `source_file` (path relative to `--root`), `row` (index
+within the label), the requested columns, and `et` when kernels were given.
+Files are visited in sorted path order and rows in record order, so the
+output is deterministic. A broken label aborts the whole run loudly — no
+partial output — because a label that cannot be parsed means the tree or the
+download is suspect.
+
+Two caveats: the `et` column is computed with SCLK partition 1 (the MESSENGER
+archive convention); and an all-columns extract of a VIRS CDR will fail at
+the parquet write, because the spectrum vector column `IOF_SPECTRUM_DATA`
+arrives as a byte-swapped object array that pyarrow rejects — select scalar
+columns with `--columns` instead.
+
+## Environment
+
+Machine-specific paths (kernel root, DSK terrain model) live in a repo-root
+`.env` (see `.env.example`), read by the notebooks; the CLI and the library
+always take paths as arguments — nothing is read from the environment behind
+the user's back.
