@@ -94,7 +94,8 @@ GEOMETRY_DEFAULTS = {
         "default": 3,
         "code_default": 3,
         "notebook_example": 5,
-        "source": "msgmascsgeo/spicefuncs.py row_to_shape() signature",
+        "source": "notebooks/SPICE_MASCS.py (pre-0.2.0 row-shape signature; "
+        "removed in the ADR-007 break)",
         "note": "Time samples taken across the integration window before the "
         "adaptive ratio check.",
     },

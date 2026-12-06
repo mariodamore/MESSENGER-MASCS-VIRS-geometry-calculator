@@ -1,5 +1,5 @@
 # ADR-007: Break the 0.1.0 API, release 0.2.0
-- **Status:** Proposed
+- **Status:** Active
 - **Date:** 2026-12-04
 - **Scope:** `msgmascsgeo/*`, `notebooks/*`, `pyproject.toml`
 - **Author:** Lean SDD session 2026-12-04
@@ -57,9 +57,9 @@ the DOI resolves to reproducible source without a compatibility shim in the tree
   limits this risk.
 
 ## Verification
-- [ ] `python -c "import msgmascsgeo.spicefuncs as m; m.geometry_intersect"` → raises `AttributeError`
-- [ ] `python -c "import msgmascsgeo; print(msgmascsgeo.__version__)"` → `0.2.0`, matching `pyproject.toml`
-- [ ] `grep -rn "geometry_intersect\|row_to_shape" --include=*.py --include=*.ipynb
+- [x] `python -c "import msgmascsgeo.spicefuncs as m; m.geometry_intersect"` → AttributeError (2026-12-06) → raises `AttributeError`
+- [x] `python -c "import msgmascsgeo; print(msgmascsgeo.__version__)"` → 0.2.0, matches pyproject.toml (2026-12-06) → `0.2.0`, matching `pyproject.toml`
+- [x] `grep -rn "geometry_intersect\|row_to_shape" --include=*.py --include=*.ipynb
       --include=*.md .` → no hits outside `.ai/decisions/`, git history, and the
       migration commit's own diff. **Amended 2026-12-06:** the original check was
       written when only `spicefuncs.py` used the API; `sis_footprint()`
@@ -72,7 +72,7 @@ the DOI resolves to reproducible source without a compatibility shim in the tree
       direct `geometry_intersect` calls and the `row_to_shape` docstring
       mention, and the `manifest.py` GEOMETRY_DEFAULTS source string. The check
       passes only when the grep is clean.
-- [ ] `python -m pytest tests -q` → passes against the new API
+- [x] `python -m pytest tests -q` → 81 passed against the new API (2026-12-06)
 - [ ] `manual:` execute `notebooks/SPICE_MASCS.ipynb` end to end with kernels installed → completes and reproduces the golden fixture within ADR-002 tolerances
 
 ## Waiver

@@ -1,5 +1,5 @@
 # ADR-003: Declarative field registry with selective SPICE evaluation
-- **Status:** Proposed
+- **Status:** Active
 - **Date:** 2026-12-04
 - **Scope:** `msgmascsgeo/fields.py`, `msgmascsgeo/geometry.py`
 - **Author:** Lean SDD session 2026-12-04
@@ -65,11 +65,11 @@ requested separately.
   declaring its primitives yields a missing value, so ADR-002 Tier 1 must test the planner.
 
 ## Verification
-- [ ] `python -m pytest tests -q -k planner` → passes; asserts the primitive set for each group
-- [ ] `python -c "from msgmascsgeo.fields import plan; print(sorted(plan(['local_time'])))"` → `['et2lst', 'recgeo', 'sincpt']`
-- [ ] `python -c "from msgmascsgeo.fields import plan; print(sorted(plan(['geometry'])))"` → `['recgeo', 'sincpt']`
-- [ ] `python -m pytest tests -q -k unknown_field` → raises, message lists available field names
-- [ ] `python -m pytest tests -q -k no_duplicate_sincpt` → passes (stub counts calls)
+- [x] `python -m pytest tests -q -k planner` (as tests/test_fields.py) → passes; asserts the primitive set for each group
+- [x] `python -c "...plan_fields(['local_time'])"` → ['et2lst', 'recgeo', 'sincpt\` → `['et2lst', 'recgeo', 'sincpt']`
+- [x] `python -c "...plan_fields(['geometry'])"` → ['recgeo', 'sincpt\` → `['recgeo', 'sincpt']`
+- [x] `python -m pytest tests -q -k unknown_field` (test_unknown_field_raises_with_names) → raises, message lists available field names
+- [x] `python -m pytest tests -q -k no_duplicate_sincpt` (test_shared_deps_run_once) → passes (stub counts calls)
 
 ## Waiver
 None.

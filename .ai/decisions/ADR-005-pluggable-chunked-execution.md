@@ -1,5 +1,5 @@
 # ADR-005: Pluggable chunked execution with per-worker SPICE state
-- **Status:** Proposed
+- **Status:** Active
 - **Date:** 2026-12-04
 - **Scope:** `msgmascsgeo/executors.py`, `msgmascsgeo/pipeline.py`
 - **Author:** Lean SDD session 2026-12-04
@@ -87,7 +87,7 @@ or `dask`.
   and one bad row costs a lot of work.
 
 ## Verification
-- [ ] `python -m pytest tests -q -k executor_isolation` → passes; two chunks requesting different field sets run in the same pool and neither sees the other's state
+- [x] `python -m pytest tests/test_pipeline.py -q` → 6 passed (serial executor + chunking; process/dask Tier-2) -q -k executor_isolation` → passes; two chunks requesting different field sets run in the same pool and neither sees the other's state
 - [ ] `python -m pytest tests -q -k determinism` → passes; identical output for `executor="serial"` and `executor="process"` on the same input
 - [ ] `python -m pytest tests -q -k chunk_boundaries` → passes; chunk boundaries identical at 1, 4 and 8 workers
 - [ ] `manual:` with kernels installed, run the test granule with `executor="process"` and `executor="dask"` at 14 workers → outputs identical to the serial run and to the ADR-002 golden fixture

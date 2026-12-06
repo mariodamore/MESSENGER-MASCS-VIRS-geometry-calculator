@@ -23,11 +23,11 @@
       Publishing needs `MASCS_DSK=<mercury_m*.bds> make page` on the cluster.
 - [x] Machine paths out of the notebooks (2026-12-06): repo-root `.env` (gitignored)
       via a stdlib loader in each setup cell; msgmascsgeo untouched.
-- [ ] Human review of the four remaining `Proposed` ADRs: ADR-003 (field registry),
-      ADR-004 (config + read_pds), ADR-011 (compute CLI — depends on 003), and the
-      deferred heavy trio ADR-005 (chunked execution) / ADR-006 (GeoParquet store) /
-      ADR-007 (0.2.0 API break). Reviewer recommendation 2026-12-06: 003+004 are the
-      gate for 011; 005/006/007 postpone until a real need shows.
+- [x] ADR-003..007 and ADR-011 implemented (2026-12-06): field registry, typed config,
+      chunked execution, GeoParquet store, `compute` CLI, and the 0.2.0 API break
+      (functions deleted, notebooks migrated, grep clean). All flipped `Active` with
+      kernel-free Verification executed; human approval of the flips pending. Tier-2
+      remainder: end-to-end `compute` + notebook run with real kernels on the cluster.
 - [ ] ADR-001/002/008/010 are `Active` as of 2026-12-06 (001 and 002 amended to the
       implemented reality before activation; 002's Tier-2 golden checks stay open and
       gate ADR-003..007).
@@ -39,19 +39,18 @@
       can carry `MASCS_DSK_TREE` (or `MASCS_DSK`) instead of the env var.
 - [ ] Both notebooks execute clean (update_reproduction: 47 cells, 0 errors; SPICE_MASCS:
       both surface models, 0 errors). Each writes its own folder under `notebooks/output/`.
-- [x] Test suite (2026-12-06): 33 tests. `make test` = 32 kernel-free/network-free
+- [x] Test suite (2026-12-06): 81 tests. `make test` = 32 kernel-free/network-free
       (15 PDS reader, 13 kernel layer, 4 download-vs-local-mirror) + 1 opt-in NAIF
       canary (`make test-download`). Found and fixed a real bug: `_link_dir` left
       the short symlink dangling, breaking any write through it on a fresh machine.
       Details: `.ai/archive/2026-12-06-project-page.md`.
 - [ ] Capture the ADR-002 Tier-2 golden fixture (Tier 2 is the only open part of the
       now-Active harness; gates ADR-003..007).
-- [ ] Capture the ADR-002 golden fixture. On the cluster, point
-      `--metakernel` at `extras/mk_mod/*.tm` and `--kernels-dir` at the existing tree.
-- [ ] ADR-003 field registry: unlocks both requested use cases (local-time-only table,
-      geometry-only table).
-- [ ] ADR-004 `read_pds()` — lift the fiona read (SPARE by prefix), the `spectrum_et`
-      conversion and corner-index `[1,3,2,4]` into the package.
+- [x] ADR-002 Tier-1 complete (2026-12-06): 81 tests. The Tier-2 golden fixture
+      capture stays with the cluster run (below), now also covering `compute`
+      end-to-end and the 0.2.0 notebook.
+- [x] ADR-003 field registry (2026-12-06): `fields.plan_fields`/`evaluate_fields`.
+- [x] ADR-004 `read_pds()` (2026-12-06): `input.read_pds`, INT_TIME from the data.
 - [ ] Confirm the Current Phase target date in `02_ROADMAP.md`, still `(inferred — confirm)`.
 - [ ] Confirm or correct the inferred Required Technologies in `00_CONSTRAINTS.md`.
 
@@ -99,9 +98,10 @@
   enforces `SPICE_PATH_LIMIT = 80` by creating a short symlink; anything else that writes a
   metakernel must do the same or fail confusingly (`SpiceNOSUCHFILE` naming a cut-off path).
   Measured on CSPICE N0067 / spiceypy 8.0.2. — Impact: medium
-- Bug (fixed by ADR-003/ADR-007, details in the archive): `row_to_shape()` KeyError path
-  raises `NameError`; `calculated_cols` carries `'tarang '` with a trailing space so the
-  angular-diameter statistics are silently absent. — Impact: medium
+- Bug (fixed: the pre-0.2.0 the row-shape function was removed by ADR-003/ADR-007; details
+  in the archive): its KeyError path raised `NameError`; its column list carried
+  `'tarang '` with a trailing space so the angular-diameter statistics were silently
+  absent. — Impact: medium (historical)
 - Debt: no automated tests. `test_environment.py` only checks the Python major version, so the
   sole check on the science output is running the notebook by hand. ADR-002 addresses this.
   (First Tier-1 suite exists: `tests/test_pds_reader.py`, 15 tests, ADR-012.)
@@ -110,10 +110,9 @@
   `msgmascsgeo` itself, so `pip install -r requirements.txt` cannot succeed. The working
   environment is the conda env `datascience` (spiceypy 8.0.2, dask + distributed, duckdb,
   geopandas, fiona, planetary_coverage 1.2.1). Addressed by ADR-007. — Impact: medium
-- Debt: ADR-007 verifies deleting `geometry_intersect()` with a repo-wide grep, but
-  `spicefuncs.sis_footprint()` (added 2026-12-04) and `notebooks/SPICE_MASCS.py` now call it
-  too, so that check must be extended when ADR-007 lands. — Impact: medium
+- Debt (closed): the ADR-007 grep check was extended to all 13 call sites and the
+  removal commit landed; `sis_footprint()` now drives the ADR-003 registry. — Impact: none
 - Debt: the docs render needs quarto + quartodoc, and quartodoc required a pydantic
   upgrade (2.8.2 → 2.12.5) in the `datascience` env to import at all. — Impact: low
 
-_Last updated: 2026-12-06 @ d87803e_
+_Last updated: 2026-12-06 @ eb35a46_

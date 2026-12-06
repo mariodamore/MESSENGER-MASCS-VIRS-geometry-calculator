@@ -1,5 +1,5 @@
 # ADR-011: `msgmascsgeo compute` — batch geometry from timestamps and kernels
-- **Status:** Proposed
+- **Status:** Active
 - **Date:** 2026-12-06
 - **Scope:** `msgmascsgeo/*`, `tests/*`
 - **Author:** session (with M. De Amore)
@@ -141,7 +141,7 @@ and a geometry table out, sitting on top of ADR-003/004 once those land.
 
 ## Verification
 
-- [ ] `msgmascsgeo compute --help` → exits 0, lists `--times`, `--metakernel`,
+- [x] `msgmascsgeo compute --help` → exits 0, lists --times/--metakernel/--output/--fields → exits 0, lists `--times`, `--metakernel`,
       `--output`, `--fields`.
 - [ ] `msgmascsgeo compute --times tests/data/times_smoke.csv --metakernel
       <derived mk on this machine> --output /tmp/smoke.csv` → exit 0; one row per

@@ -246,7 +246,7 @@ ax.set_aspect('equal')
 # source metakernel is never modified.
 
 # %%
-from msgmascsgeo import kernels, spicefuncs
+from msgmascsgeo import fields, kernels, spicefuncs
 
 KERNEL_ROOT = pathlib.Path(os.environ.get('MASCS_KERNEL_ROOT', '/tmp/spice_kernels_messenger'))
 if not KERNEL_ROOT.exists():
@@ -401,8 +401,8 @@ print(f'SCLK partition = {_partition}')
 df['ET'] = [spicefuncs.spectrum_et(m, s, partition=int(_partition))
             for m, s in zip(df['SPECTRUM_MET'], df['SPECTRUM_SUBSECONDS'])]
 
-# INT_TIME is in units of 0.05 s. spicefuncs.row_to_shape() looks for a lowercase
-# 'int_time' column, never finds it, and silently uses a hardcoded 1.0 s. Read it here.
+# INT_TIME is in units of 0.05 s. Code before the 0.2.0 API break silently used a
+# hardcoded 1.0 s; the ADR-004 input contract reads INT_TIME from the data.
 df['INT_TIME_S'] = df['INT_TIME'] * 0.05
 print(f"INT_TIME (0.05 s units): {sorted(set(df['INT_TIME']))} -> "
       f"{sorted(set(df['INT_TIME_S']))} s")
@@ -545,12 +545,17 @@ print(f'\nThe instantaneous iFOV is {ext.width.median():.2f} km across on every 
 HULL_RAY_STRIDE = 2
 
 
+GEOMETRY_PLAN = fields.plan_fields(['geometry'])
+
+
 def ring_at(method, et):
     """The iFOV boundary on the surface at one epoch, as (lon, lat) pairs."""
     return np.array([[r['tarlon'], r['tarlat']] for r in (
-        spicefuncs.geometry_intersect(method, target, et, 0, target_frame,
-                                      aberration_correction, observer, sensor_frame,
-                                      radii, tarid, v)
+        fields.evaluate_fields(GEOMETRY_PLAN, et=et, method=method, target=target,
+                               target_frame=target_frame,
+                               aberration_correction=aberration_correction,
+                               observer=observer, sensor_frame=sensor_frame,
+                               radii=radii, tarid=tarid, vector=v)
         for v in fov_points[::HULL_RAY_STRIDE])])
 
 
@@ -652,18 +657,23 @@ else:
           'Clone it (data/raw/spice_kernels/clone_ESA_DSK.sh) or set MASCS_DSK.')
 
 # %%
-# The angles and the local time, on a subset of rows: geometry_intersect resolves sincpt,
-# illumf, et2lst, subpnt and subslr, so it is the expensive call. A surface model that
-# SPICE refuses to accept simply contributes no rows; the comparison below then reports
-# the single run instead of failing the notebook.
+# The angles and the local time, on a subset of rows: the field registry resolves
+# the primitives each field needs (sincpt, illumf, et2lst, subpnt, subslr), so this
+# is the expensive call. A surface model that SPICE refuses to accept simply
+# contributes no rows; the comparison below then reports the single run instead of
+# failing the notebook.
 SAMPLE = range(0, len(df), 10)
 KEYS = ['tarlon', 'tarlat', 'taralt', 'tardis', 'incdnc', 'emissn', 'phase', 'hr', 'mn', 'sc']
 
+MEASURE_PLAN = fields.plan_fields(['geometry', 'illumination', 'local_time'])
+
 
 def measure(method, i):
-    return spicefuncs.geometry_intersect(method, target, df['ET'].iloc[i], int(df['pid'].iloc[i]),
-                                         target_frame, aberration_correction, observer,
-                                         sensor_frame, radii, tarid, bsight)
+    return fields.evaluate_fields(
+        MEASURE_PLAN, et=df['ET'].iloc[i], method=method, target=target,
+        target_frame=target_frame, aberration_correction=aberration_correction,
+        observer=observer, sensor_frame=sensor_frame, radii=radii, tarid=tarid,
+        vector=bsight, pid=int(df['pid'].iloc[i]))
 
 
 rows = []
@@ -674,7 +684,7 @@ for method in METHODS:
             rows.append({'method': method, 'pid': int(df['pid'].iloc[i]),
                          **{k: r[k] for k in KEYS}})
     except RuntimeError as exc:
-        print(f'{method}: geometry_intersect failed — {exc}')
+        print(f'{method}: geometry failed — {exc}')
 
 meas = pd.DataFrame(rows)
 meas['ltime_h'] = meas['hr'] + meas['mn'] / 60 + meas['sc'] / 3600

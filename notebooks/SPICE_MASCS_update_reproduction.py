@@ -158,7 +158,7 @@ print(f'{SOURCE_METAKERNEL.exists()=}')
 # terrain model is available to see how much of the difference is topography.
 
 # %%
-from msgmascsgeo import kernels
+from msgmascsgeo import fields, kernels
 
 # The metakernel's PATH_VALUES points at a short symlink: SPICE truncates a path in a text
 # metakernel at ~80 characters, and this repo's own kernel paths are 159. Create the symlink
@@ -223,7 +223,7 @@ CDR_LON = np.array([f.GetField('TARGET_LONGITUDE_SET') for f in _layer])
 print(f'{CDR_LAT.shape=}  (rows, 5 points: centre, uprange, downrange, port, starboard)')
 
 # %%
-# INT_TIME is in units of 0.05 s. spicefuncs.row_to_shape() looks for a lowercase 'int_time'
+# INT_TIME is in units of 0.05 s; the ADR-004 input contract reads it from the data
 # column, never finds it, and silently uses a hardcoded 1.0 s. Read it properly here.
 df['INT_TIME_S'] = df['INT_TIME'] * 0.05
 print(f"INT_TIME (0.05 s units): {sorted(set(df['INT_TIME']))} -> {sorted(set(df['INT_TIME_S']))} s")
@@ -256,11 +256,16 @@ fov_points = np.asarray([spiceypy.vrotv(bound_norm, bsight, np.deg2rad(360 / FOV
 # %%
 
 
+_GEOMETRY_PLAN = fields.plan_fields(['geometry'])
+
+
 def intersect(et_value, vector):
     """One surface intersection, lon/lat in degrees."""
-    r = spicefuncs.geometry_intersect(METHOD, target, et_value, 0, target_frame,
-                                      aberration_correction, observer, sensor_frame,
-                                      radii, tarid, vector)
+    r = fields.evaluate_fields(_GEOMETRY_PLAN, et=et_value, method=METHOD,
+                               target=target, target_frame=target_frame,
+                               aberration_correction=aberration_correction,
+                               observer=observer, sensor_frame=sensor_frame,
+                               radii=radii, tarid=tarid, vector=vector)
     return r['tarlon'], r['tarlat']
 
 
@@ -282,7 +287,7 @@ def boresight_at(et_value):
 # footprint = convex_hull( ring(t)  U  ring(t + INT_TIME) )
 # ```
 #
-# Two `geometry_intersect` batches per row instead of one. Everything else — the centre, the
+# Two `geometry` evaluations per row instead of one. Everything else — the centre, the
 # four edge points — is read off that hull in the frame aligned with the sweep.
 #
 # Distances are measured on a tangent plane anchored at the row's boresight. Over a footprint

@@ -51,7 +51,23 @@ quartodoc:
       contents:
         - spicefuncs.spectrum_et
         - spicefuncs.sis_footprint
-        - spicefuncs.geometry_intersect
+    - title: Fields and config
+      desc: The field registry (ADR-003), typed config (ADR-004) and input contract.
+      contents:
+        - fields.plan_fields
+        - fields.evaluate_fields
+        - config.GeometryConfig
+        - input.read_pds
+    - title: Pipeline
+      desc: Chunked execution (ADR-005), chunk store (ADR-006) and batch compute (ADR-011).
+      contents:
+        - pipeline.run
+        - pipeline.resolve_chunk_size
+        - executors.run_chunks
+        - output.write_chunk
+        - output.merge_chunks
+        - geometry.read_times
+        - geometry.write_output
     - title: Kernels
       desc: Metakernel parsing, kernel resolution and acquisition (ADR-008).
       contents:

@@ -60,7 +60,7 @@ Measured facts on the bundled granule:
 
 ## Findings
 
-1. **`row_to_shape()` produces the wrong object.** `msgmascsgeo/spicefuncs.py`
+1. **The pre-0.2.0 `row_to_shape()` produced the wrong object** (removed by ADR-007). It lived in `msgmascsgeo/spicefuncs.py`
    samples the instantaneous FOV ring at `starting_fovs_n` epochs and returns one
    polygon per epoch — it never builds the swept footprint the CDR delivers. Two bugs
    on top: it reads `'int_time'` (lowercase) which never exists, so the hardcoded

@@ -72,7 +72,8 @@ def register_field(name: str, primitives: Iterable[str],
 
 
 # --------------------------------------------------------------------------
-# The six primitives of today's geometry_intersect(), one SPICE call each.
+# The six primitives of the pre-0.2.0 monolithic intersection call (ADR-007 removed it):
+# one SPICE call each.
 # Each `call` receives the context dict, uses only keys its deps produced and
 # adds its own columns. Degrees where the legacy dict carried degrees.
 # --------------------------------------------------------------------------

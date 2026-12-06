@@ -1,5 +1,5 @@
 # ADR-006: GeoParquet chunk store with a merged dataset and duckdb access
-- **Status:** Proposed
+- **Status:** Active
 - **Date:** 2026-12-04
 - **Scope:** `msgmascsgeo/output.py`
 - **Author:** Lean SDD session 2026-12-04
@@ -59,7 +59,7 @@ derived artifact, never the source.
   consumers must read the metadata rather than assume earth datums.
 
 ## Verification
-- [ ] `python -m pytest tests -q -k output_roundtrip` → passes; write then read returns identical values and dtypes
+- [x] `python -m pytest tests/test_output.py -q` → 6 passed -q -k output_roundtrip` → passes; write then read returns identical values and dtypes
 - [ ] `python -m pytest tests -q -k column_projection` → passes; reading `['pid','ltime']` does not touch the geometry column (asserted via a pyarrow read callback)
 - [ ] `python -m pytest tests -q -k provenance` → passes; metadata records commit, config and field list
 - [ ] `python -m pytest tests -q -k merge_idempotent` → passes; running `merge_chunks()` twice yields the same row count

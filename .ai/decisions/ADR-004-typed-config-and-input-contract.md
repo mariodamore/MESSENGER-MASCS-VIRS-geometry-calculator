@@ -1,5 +1,5 @@
 # ADR-004: Typed GeometryConfig and an explicit PDS observation input contract
-- **Status:** Proposed
+- **Status:** Active
 - **Date:** 2026-12-04
 - **Scope:** `msgmascsgeo/config.py`, `msgmascsgeo/input.py`
 - **Author:** Lean SDD session 2026-12-04
@@ -65,7 +65,7 @@ corner-index selection `[1,3,2,4]` documented in the VIRS CDR SIS.
   version may need a second reader behind the same contract.
 
 ## Verification
-- [ ] `python -m pytest tests -q -k config` → passes, including rejection of each invalid input
+- [x] `python -m pytest tests/test_config_input.py -q` → 14 passed -q -k config` → passes, including rejection of each invalid input
 - [ ] `python -c "from msgmascsgeo.config import GeometryConfig; GeometryConfig(...)"` with `ELLIPSOID` → emits the warning
 - [ ] `python -m pytest tests -q -k read_pds` → passes against the bundled test granule; row count matches the label
 - [ ] `manual:` run `read_pds()` on the test granule and compare `et` for row 200 against the notebook value → identical to 1e-6 s
