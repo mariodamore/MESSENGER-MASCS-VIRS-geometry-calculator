@@ -70,6 +70,7 @@
 
 # %%
 import json
+import os
 import pathlib
 import sys
 from datetime import datetime, timezone
@@ -106,6 +107,30 @@ REPO = find_repo(pathlib.Path().resolve())
 OUTPUT = REPO / 'notebooks' / 'output'
 OUTPUT.mkdir(parents=True, exist_ok=True)
 
+
+def load_dotenv(path=REPO / '.env'):
+    """Fill os.environ from the repo's .env, without overwriting what is already set:
+    the process environment wins. Stdlib only — no python-dotenv dependency.
+    Machine-specific paths live in .env (gitignored; see .env.example), never in the
+    notebook; the msgmascsgeo library is untouched and keeps taking paths at runtime."""
+    if not path.exists():
+        return {}
+    loaded = {}
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith('#') or '=' not in line:
+            continue
+        key, _, value = line.partition('=')
+        key, value = key.strip(), value.strip().strip('\'"')
+        if key and value and key not in os.environ:
+            os.environ[key] = value
+            loaded[key] = value
+    return loaded
+
+
+ENV = load_dotenv()
+print(f'.env: {"loaded " + str(sorted(ENV)) if ENV else "absent — built-in defaults apply"}')
+
 # msgmascsgeo is not installed in this environment, so the package is picked up from the repo.
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
@@ -138,7 +163,7 @@ from msgmascsgeo import kernels
 # The metakernel's PATH_VALUES points at a short symlink: SPICE truncates a path in a text
 # metakernel at ~80 characters, and this repo's own kernel paths are 159. Create the symlink
 # if `msgmascsgeo fetch-kernels` has not already made it.
-KERNEL_ROOT = pathlib.Path('/tmp/spice_kernels_messenger')
+KERNEL_ROOT = pathlib.Path(os.environ.get('MASCS_KERNEL_ROOT', '/tmp/spice_kernels_messenger'))
 if not KERNEL_ROOT.exists():
     KERNEL_ROOT.symlink_to(REPO / 'data/raw/spice_kernels/NASA/messsp_1000/data')
 print(f'{KERNEL_ROOT=} -> {KERNEL_ROOT.resolve()}')

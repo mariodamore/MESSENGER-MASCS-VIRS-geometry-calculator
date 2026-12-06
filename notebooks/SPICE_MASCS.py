@@ -90,6 +90,31 @@ REPO = find_repo(pathlib.Path().resolve())
 OUTPUT = REPO / 'notebooks' / 'output' / 'SPICE_MASCS'
 OUTPUT.mkdir(parents=True, exist_ok=True)
 
+
+def load_dotenv(path=REPO / '.env'):
+    """Fill os.environ from the repo's .env, without overwriting what is already set:
+    the process environment wins, so `MASCS_DSK=... make page` on the cluster behaves
+    exactly as before. Stdlib only — no python-dotenv dependency. Machine-specific
+    paths live in .env (gitignored; see .env.example), never in the notebook; the
+    msgmascsgeo library is untouched and keeps taking paths at runtime."""
+    if not path.exists():
+        return {}
+    loaded = {}
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith('#') or '=' not in line:
+            continue
+        key, _, value = line.partition('=')
+        key, value = key.strip(), value.strip().strip('\'"')
+        if key and value and key not in os.environ:
+            os.environ[key] = value
+            loaded[key] = value
+    return loaded
+
+
+ENV = load_dotenv()
+print(f'.env: {"loaded " + str(sorted(ENV)) if ENV else "absent — built-in defaults apply"}')
+
 # msgmascsgeo is not installed in this environment, so the package is picked up from the repo.
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
@@ -223,7 +248,7 @@ ax.set_aspect('equal')
 # %%
 from msgmascsgeo import kernels, spicefuncs
 
-KERNEL_ROOT = pathlib.Path('/tmp/spice_kernels_messenger')
+KERNEL_ROOT = pathlib.Path(os.environ.get('MASCS_KERNEL_ROOT', '/tmp/spice_kernels_messenger'))
 if not KERNEL_ROOT.exists():
     KERNEL_ROOT.symlink_to(REPO / 'data/raw/spice_kernels/NASA/messsp_1000/data')
 print(f'{KERNEL_ROOT=} -> {KERNEL_ROOT.resolve()}')
@@ -243,7 +268,8 @@ def find_dsk():
             raise FileNotFoundError(f'MASCS_DSK names no file: {p}')
         return p
     for root in (REPO / 'data/raw/spice_kernels/ESA',
-                 pathlib.Path('/lro3/mess_damo/messsp_1000')):
+                 pathlib.Path(os.environ.get('MASCS_DSK_TREE',
+                                             '/lro3/mess_damo/messsp_1000'))):
         if not root.exists():
             continue
         # glob, not Path.rglob: rglob/os.walk both come back EMPTY on this
@@ -686,6 +712,67 @@ if len(set(meas.method)) > 1:
         ax.set_xlabel('row')
     plt.tight_layout()
     plt.show()
+
+# %% [markdown]
+# ### Archived vs modelled, against latitude
+#
+# The archive delivers the three illumination angles at the footprint centre only, computed
+# on the ellipsoid. Plotted against latitude: **Archived (no DTM)** and **Model (no DTM)**
+# must sit on top of each other — section 6's reproduction check, repeated in angle space —
+# and the offset of **Model (DTM)** from both is what the terrain buys. Local solar time has
+# no archived series (the PDS does not deliver it, which is why it is computed at all);
+# there the two models agree, and the panel shows one line.
+
+# %%
+# The archived latitude is the delivered centre point (`TARGET_LATITUDE_SET` column 0),
+# the modelled one the recomputed intercept: all series on the same axis. Without the DSK
+# the third series is absent and the figure still shows archive vs model — the fidelity
+# check — on its own.
+arc = pd.DataFrame({
+    'lat': TARGET_LATITUDE_SET[:, 0],
+    'incdnc': gdf_pds_poly.INCIDENCE_ANGLE,
+    'emissn': gdf_pds_poly.EMISSION_ANGLE,
+    'phase': gdf_pds_poly.PHASE_ANGLE,
+})
+# Local solar time is the one quantity the archive does not carry: the archived series
+# exists for the three angles only, and the ltime_h panel shows the two models, which
+# agree — the local time follows the intercept longitude, which the models shift far
+# less than the sampling spacing.
+model_nodsk = meas[meas.method == ELLIPSOID]
+model_dsk = meas[meas.method == DSK_METHOD] if DSK and \
+    (meas.method == DSK_METHOD).any() else None
+
+
+def vs_latitude(frame, lat_col, key):
+    """One quantity as a pandas Series indexed by latitude, sorted along the track."""
+    s = pd.Series(frame[key].values, index=frame[lat_col].values, name=key)
+    return s.sort_index()
+
+
+SERIES = [
+    ('Archived (no DTM)', arc, 'lat', 'o-', 'tab:red', 4, 1.0),
+    ('Model (no DTM)', model_nodsk, 'tarlat', '.--', 'tab:blue', 4, 1.0),
+    ('Model (DTM)', model_dsk, 'tarlat', '.-', 'tab:green', 5, 0.9),
+]
+PANELS = [('incdnc', 'incidence angle (deg)'), ('emissn', 'emission angle (deg)'),
+          ('phase', 'phase angle (deg)'), ('ltime_h', 'local solar time (h)')]
+
+fig, axs = plt.subplots(1, 4, figsize=[19, 4])
+for ax, (key, title) in zip(axs, PANELS):
+    for label, frame, lat_col, style, color, ms, alpha in SERIES:
+        if frame is None or key not in frame:
+            continue
+        s = vs_latitude(frame, lat_col, key)
+        s.plot(ax=ax, style=style, color=color, label=label, markersize=ms,
+               linewidth=1.0, alpha=alpha)
+    ax.set_title(title)
+    ax.set_xlabel('latitude (deg)')
+    ax.grid(alpha=0.3)
+axs[0].set_ylabel('deg')
+axs[3].set_ylabel('h')
+axs[0].legend(fontsize=8)
+plt.tight_layout()
+plt.show()
 
 # %% [markdown]
 # ## 8. Save
