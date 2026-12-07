@@ -74,14 +74,28 @@ def _worker_init(config_dict: dict):
     from .config import GeometryConfig
     import spiceypy
     spiceypy.kclear()
-    cfg = GeometryConfig(**config_dict)
+    cfg = _config_from_payload(config_dict)
     cfg.load_kernels()
 
 
-def _chunk_worker(start: int, end: int, payload: dict):
+def _config_from_payload(cfg):
+    """The payload's config, whatever serialisation it survived: a
+    ``GeometryConfig`` passes through; a provenance dict (the manifest form,
+    what cross-process payloads carry) is rebuilt."""
     from .config import GeometryConfig
+    if isinstance(cfg, GeometryConfig):
+        return cfg
+    return GeometryConfig.from_provenance(cfg)
+
+
+def _chunk_worker(start: int, end: int, payload: dict):
     payload = dict(payload)
-    payload['config'] = GeometryConfig(**payload['config'])
+    payload['config'] = _config_from_payload(payload['config'])
+    # dask has no initializer: each worker loads the pool on its first chunk
+    # (load_kernels is kclear + furnsh, so an already-furnished worker
+    # re-furnishes only when the pool is empty).
+    if not payload['config'].kernels_loaded:
+        payload['config'].load_kernels()
     from .pipeline import compute_chunk
     return compute_chunk(start, end, payload)
 
@@ -114,7 +128,7 @@ def _run_dask(chunk_fn, chunks, fail_fast) -> list[ChunkResult]:
         client = get_client()
     except ValueError:
         client = Client(processes=True, threads_per_worker=1)   # ADR-005
-    futures = {c[0]: client.submit(_chunk_worker, c[0], c[1], c[2])
+    futures = {c[:2]: client.submit(_chunk_worker, c[0], c[1], c[2])
                for c in chunks}
     return [_collect(start, end, fut, fail_fast)
             for (start, end), fut in futures.items()]

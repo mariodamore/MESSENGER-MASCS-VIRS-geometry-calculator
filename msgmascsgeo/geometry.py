@@ -42,11 +42,13 @@ def _times_from_lbl(path: Path) -> pd.DataFrame:
     """One row per spectrum of a MASCS product: ET needs the loaded SCLK, so
     this path requires the pool to be furnished already."""
     label = read_label(path)
-    met = np.array([r['SPECTRUM_MET'] for r in
-                    __import__('msgmascsgeo.pds', fromlist=['iter_records'])
-                    .iter_records(label, ['SPECTRUM_MET', 'SPECTRUM_SUBSECONDS'])])
-    return pd.DataFrame({'SPECTRUM_MET': met[:, 0].astype(float),
-                         'SPECTRUM_SUBSECONDS': met[:, 1].astype(float)})
+    records = [r for r in
+               __import__('msgmascsgeo.pds', fromlist=['iter_records'])
+               .iter_records(label, ['SPECTRUM_MET', 'SPECTRUM_SUBSECONDS'])]
+    return pd.DataFrame({
+        'SPECTRUM_MET': [float(r['SPECTRUM_MET']) for r in records],
+        'SPECTRUM_SUBSECONDS': [float(r['SPECTRUM_SUBSECONDS']) for r in records],
+    })
 
 
 def _times_from_txt(path: Path) -> pd.DataFrame:

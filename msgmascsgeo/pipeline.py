@@ -111,7 +111,7 @@ def run(times: list[dict], metakernel, fields: list[str] | None = None,
         .RunPurpose(purpose), **config_overrides)
     cfg.load_kernels()                       # serial/in-process convenience
 
-    payload = {'config': cfg.to_provenance(), 'rows': times, 'plan': plan}
+    payload = {'config': cfg, 'rows': times, 'plan': plan}
     chunks = [(s, e, payload) for s, e in bounds]
     results = __import__('msgmascsgeo.executors', fromlist=['run_chunks']) \
         .run_chunks(lambda s, e, p: compute_chunk(s, e, p), chunks,

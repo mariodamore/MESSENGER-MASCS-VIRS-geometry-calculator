@@ -373,7 +373,6 @@ def cmd_compute(args: argparse.Namespace) -> int:
 
     try:
         times = read_times(args.times)
-        ets = times_to_et(times)
     except (ValueError, FileNotFoundError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
@@ -413,6 +412,14 @@ def cmd_compute(args: argparse.Namespace) -> int:
         print(f"error: loading kernels: {exc}", file=sys.stderr)
         return 1
 
+    # ET conversion after the pool is loaded: a .lbl times file needs the
+    # SCLK kernel to turn SPECTRUM_MET into ET.
+    try:
+        ets = times_to_et(times)
+    except (ValueError, FileNotFoundError, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
     # one flat row dict per timestamp, the pipeline's input contract
     rows = [{'pid': i, 'et': float(et), 'boresight': _boresight()}
             for i, et in enumerate(ets)]
@@ -434,7 +441,7 @@ def cmd_compute(args: argparse.Namespace) -> int:
 
     # run in-process (the executor switch maps over chunks; the pool is loaded)
     from .pipeline import compute_chunk
-    payload = {'config': cfg.to_provenance(), 'rows': rows, 'plan': plan}
+    payload = {'config': cfg, 'rows': rows, 'plan': plan}
     out_rows = []
     failures = []
     for start, end in chunk_bounds(len(rows), size):

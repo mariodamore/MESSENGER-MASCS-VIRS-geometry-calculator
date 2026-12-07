@@ -122,7 +122,7 @@ def _call_et2lst(ctx: dict) -> None:
     ctx['hr'] = int(hr)
     ctx['mn'] = int(mn)
     ctx['sc'] = float(sc)
-    ctx['ltime'] = float(ltime)
+    ctx['ltime'] = str(ltime)
     ctx['ampm'] = str(ampm)
 
 

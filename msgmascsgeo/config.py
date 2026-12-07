@@ -149,6 +149,26 @@ class GeometryConfig:
         return json.dumps(self.to_provenance())
 
     @classmethod
+    def from_provenance(cls, d: dict) -> 'GeometryConfig':
+        """Rebuild a config from its ``to_provenance()`` dict (the manifest).
+
+        ``fov_vectors`` is not in the provenance (only their count), so a
+        rebuilt config carries an empty ring; a run that needs the ring must
+        rebuild it or pass it explicitly.
+        """
+        return cls(
+            metakernel=Path(d['metakernel']),
+            surface=(SurfaceMethod.ELLIPSOID if d['surface_method'] == 'ELLIPSOID'
+                     else SurfaceMethod.DSK),
+            purpose=RunPurpose(d['purpose']),
+            sensor=d['sensor'],
+            target=d['target'],
+            observer=d['observer'],
+            target_frame=d['target_frame'],
+            aberration_correction=d['aberration_correction'],
+        )
+
+    @classmethod
     def from_metakernel(cls, metakernel, surface=SurfaceMethod.DSK,
                         purpose=RunPurpose.ANALYSIS, fov_vectors=(),
                         **overrides) -> 'GeometryConfig':
