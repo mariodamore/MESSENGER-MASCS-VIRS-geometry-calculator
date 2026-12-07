@@ -16,6 +16,8 @@
 # %% [markdown]
 # # MESSENGER MASCS / VIRS — recomputing the observation geometry
 #
+# ![icon](docs/docs/images/icon-256.png)
+#
 # The worked example of this repository, and the source of the project page.
 # Repository: [mariodamore/MESSENGER-MASCS-VIRS-geometry-calculator](https://github.com/mariodamore/MESSENGER-MASCS-VIRS-geometry-calculator)
 # — rebuild this page with `make page`.
@@ -598,18 +600,16 @@ print(f'\nThe delivered diamond covers {areas["diamond / hull"].mean() * 100:.0f
       f'which the five-point representation cannot express.')
 
 # %%
-# One shared axis ratio for the three panels. `set_aspect('equal')` is
-# degrees-true, not km-true — 1 deg of longitude at this track's latitude spans
-# cos(lat) of 1 deg of latitude on the ground — and because each panel has its
-# own xlim/ylim span, 'equal' also gives each panel a different box, so the
-# three footprints are not comparable by eye. A single float aspect fixes both:
-# 1/cos(lat) renders degrees km-true, and computing it once from the track's
-# mean latitude makes all three panels share it. (Geopandas' plot() would
-# overwrite per-axes aspects on its own; this cell draws with ax.plot only.)
-TRACK_LAT_DEG = float(np.mean(TARGET_LATITUDE_SET[:, 0]))
-AXIS_RATIO = float(1 / np.cos(np.radians(TRACK_LAT_DEG)))
+# One shared panel shape for the three panels. `set_aspect('equal')` is
+# degrees-true, not km-true, and because each panel has its own xlim/ylim span
+# it also gives each panel a different box, so the three footprints are not
+# comparable by eye. set_box_aspect pins the axes box itself — here x/y = 1/2,
+# tall panels — regardless of the lon/lat spans, so all three panels come out
+# identical in shape. The swath is knowingly distorted: panel shape wins over
+# ground truth. (Geopandas' plot() would overwrite per-axes aspects on its own;
+# this cell draws with ax.plot only.)
 
-fig, axs = plt.subplots(1, 3, figsize=[17, 5.5])
+fig, axs = plt.subplots(1, 3, figsize=[10, 7])
 for ax, pid in zip(axs, [0, 200, 420]):
     lbl = np.column_stack([TARGET_LONGITUDE_SET[pid][CORNERS + [0]],
                            TARGET_LATITUDE_SET[pid][CORNERS + [0]]])
@@ -642,7 +642,7 @@ for ax, pid in zip(axs, [0, 200, 420]):
     ax.set_title(f'row {pid}: mean point error {fid[ELLIPSOID].iloc[pid, :4].mean():.3f} km, '
                  f'diamond/hull area {areas["diamond / hull"].iloc[pid]:.2f}')
     ax.legend(fontsize=8, loc='best')
-    ax.set_aspect(AXIS_RATIO)          # shared, km-true: see the note above
+    ax.set_box_aspect(2)               # axes box height = 2 * width, x/y = 1/2: see the note above
     ax.grid(alpha=0.3)
 _ = plt.tight_layout()
 
