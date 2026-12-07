@@ -16,7 +16,7 @@
 # %% [markdown]
 # # MESSENGER MASCS / VIRS — recomputing the observation geometry
 #
-# ![icon](docs/docs/images/icon-256.png)
+# ![](./images/icon-256.png)
 #
 # The worked example of this repository, and the source of the project page.
 # Repository: [mariodamore/MESSENGER-MASCS-VIRS-geometry-calculator](https://github.com/mariodamore/MESSENGER-MASCS-VIRS-geometry-calculator)
