@@ -56,15 +56,26 @@ baseline is taken at, so it pins today's behaviour including its flaws.
 
 ## Verification
 
-Human approval 2026-12-06. Tier-1 checks executed; Tier-2 checks remain open until the
-golden fixture is captured (they gate the ADR-003..007 refactor, not this activation).
+Human approval 2026-12-06. Tier-1 checks executed 2026-12-06. **Tier-2 executed
+2026-12-07 on the cluster volume** (mertis env, spiceypy 8.3.0/CSPICE N0067,
+mercury_m005 DSK): `tests/test_golden.py` captures the fixture (421 rows of the
+bundled granule, full field plan, DSK surface, provenance block with commit,
+metakernel, DSK, spiceypy version, row count) and replays it. Note: the fixture
+pins the 0.2.0 API, not the pre-refactor 0.1.0 behaviour — the refactor landed
+before the capture, so it is a forward regression baseline, not a
+refactor-equivalence proof.
 
 - [x] `make test` (`pytest tests/ -q -m "not download"`) → exit 0, 32 passed on a machine
       path with no kernel requirement (2026-12-06); `make test-download` adds the 5
       network tests
-- [ ] `python -m pytest tests -q -k golden` (kernels installed) → exit 0, all fields within tolerance — open, Tier 2
-- [ ] `python -m pytest tests -q -k golden` after perturbing one field by 1e-3 → exit 1, names the field — open, Tier 2
-- [ ] `manual:` delete `data/raw/spice_kernels/` and run the suite → Tier-2 skips with the message, exit 0 — open, Tier 2
+- [x] `python -m pytest tests -q -k golden` (kernels installed) → exit 0, all fields
+      within tolerance (2026-12-07, 4 passed)
+- [x] `python -m pytest tests -q -k golden` after perturbing one field by 1e-3 → exit 1,
+      names the field — executed as `test_golden_compare_names_field_and_delta`
+      (2026-12-07): the comparator reports tarlon, delta 1e-3
+- [x] `manual:` `MASCS_KERNEL_ROOT=/nonexistent pytest tests/ -m "not download"` →
+      82 passed, 2 skipped with "kernel tree not found at /nonexistent (set
+      MASCS_KERNEL_ROOT)", exit 0 (2026-12-07)
 
 ## Waiver
 None.

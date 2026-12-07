@@ -1,9 +1,12 @@
-# Current Status
-
-## NOW
+      to float, dask futures keyed by chunk start instead of the pid pair, dask
+      workers never furnishing the pool. Env note: the complete stack lives in conda
+      env `mertis` (spiceypy 8.3.0/CSPICE N0067) — `datascience` lacks spiceypy,
+      `mybase` lacks the geo stack. Machine `.env` was the untouched template; real
+      paths written into it 2026-12-07 (`.env.example` restored).
 - [x] ADR-012 `Active` (2026-12-06, human-approved; all Verification checks run except
       the `compute` end-to-end one, deferred to ADR-011): `msgmascsgeo/pds.py` shared
       PDS3 reader; `lbl-inspect` and `time-extract` CLI verbs; granule ET exact.
+      (That last check ran 2026-12-07, see Tier-2 above.)
 - [ ] FOV reproduction: the original CDR pipeline's construction is FOUND (2026-12-04):
       centre = bore(t0 + INT_TIME/2), t0 from the CORRECTED SCLK time base (ms→µs rule);
       model hits all five delivered points to 0.149 km median on the bundled granule.
@@ -27,28 +30,27 @@
       chunked execution, GeoParquet store, `compute` CLI, and the 0.2.0 API break
       (functions deleted, notebooks migrated, grep clean). All flipped `Active` with
       kernel-free Verification executed; human approval of the flips pending. Tier-2
-      remainder: end-to-end `compute` + notebook run with real kernels on the cluster.
-- [ ] ADR-001/002/008/010 are `Active` as of 2026-12-06 (001 and 002 amended to the
-      implemented reality before activation; 002's Tier-2 golden checks stay open and
-      gate ADR-003..007).
+      remainder: DONE 2026-12-07 (see NOW).
+- [x] ADR-001/002/008/010 are `Active` as of 2026-12-06 (001 and 002 amended to the
+      implemented reality before activation; 002's Tier-2 golden checks executed
+      2026-12-07).
 
 ## NEXT
 - [ ] Enable GitHub Pages (Settings → Pages → deploy from branch → `/docs`).
 - [ ] `MASCS_DSK=<mercury_m*.bds> make page` on the cluster: the page needs one run of the
-      merged notebook (section-7 figure and `.env` came after the last run). There, `.env`
-      can carry `MASCS_DSK_TREE` (or `MASCS_DSK`) instead of the env var.
-- [ ] Both notebooks execute clean (update_reproduction: 47 cells, 0 errors; SPICE_MASCS:
-      both surface models, 0 errors). Each writes its own folder under `notebooks/output/`.
-- [x] Test suite (2026-12-06): 81 tests. `make test` = 32 kernel-free/network-free
-      (15 PDS reader, 13 kernel layer, 4 download-vs-local-mirror) + 1 opt-in NAIF
-      canary (`make test-download`). Found and fixed a real bug: `_link_dir` left
-      the short symlink dangling, breaking any write through it on a fresh machine.
-      Details: `.ai/archive/2026-12-06-project-page.md`.
-- [ ] Capture the ADR-002 Tier-2 golden fixture (Tier 2 is the only open part of the
-      now-Active harness; gates ADR-003..007).
-- [x] ADR-002 Tier-1 complete (2026-12-06): 81 tests. The Tier-2 golden fixture
-      capture stays with the cluster run (below), now also covering `compute`
-      end-to-end and the 0.2.0 notebook.
+      merged notebook (section-7 figure came after the last page rebuild). `.env` on the
+      cluster now carries `MASCS_DSK`, so plain `make page` includes run B.
+- [x] Both notebooks execute clean (update_reproduction: 47 cells, 0 errors,
+      2026-12-06; SPICE_MASCS: 31 cells, 0 errors, both surface models, 2026-12-07).
+      Each writes its own folder under `notebooks/output/`.
+- [x] Test suite (2026-12-07): 85 tests — 84 pass with kernels (`make test` + the
+      4 Tier-2 golden tests in `tests/test_golden.py`), 82 pass with 2 loud skips on a
+      kernel-less path, 1 opt-in NAIF canary (`make test-download`). The golden
+      fixture capture found and fixed five real bugs (see NOW).
+- [x] Capture the ADR-002 Tier-2 golden fixture (2026-12-07, DONE):
+      `tests/golden/golden_orb_11224.json` + `tests/test_golden.py`. Regenerate
+      deliberately with `MSGMASCSGEO_REGENERATE_GOLDEN=1 pytest tests/test_golden.py`
+      in the same commit as the numbers change.
 - [x] ADR-003 field registry (2026-12-06): `fields.plan_fields`/`evaluate_fields`.
 - [x] ADR-004 `read_pds()` (2026-12-06): `input.read_pds`, INT_TIME from the data.
 - [ ] Confirm the Current Phase target date in `02_ROADMAP.md`, still `(inferred — confirm)`.
@@ -115,4 +117,4 @@
 - Debt: the docs render needs quarto + quartodoc, and quartodoc required a pydantic
   upgrade (2.8.2 → 2.12.5) in the `datascience` env to import at all. — Impact: low
 
-_Last updated: 2026-12-06 @ eb35a46_
+_Last updated: 2026-12-07 @ 835be31_
