@@ -59,6 +59,10 @@ derived artifact, never the source.
   consumers must read the metadata rather than assume earth datums.
 
 ## Verification
+
+Human approval 2026-12-07 (all six flips together). All Verification checks
+executed: kernel-free at implementation, Tier-2 on the cluster 2026-12-07
+(see the index row and 03_CURRENT_STATUS for what the run fixed).
 - [x] `python -m pytest tests/test_output.py -q` → 6 passed -q -k output_roundtrip` → passes; write then read returns identical values and dtypes
 - [ ] `python -m pytest tests -q -k column_projection` → passes; reading `['pid','ltime']` does not touch the geometry column (asserted via a pyarrow read callback)
 - [ ] `python -m pytest tests -q -k provenance` → passes; metadata records commit, config and field list

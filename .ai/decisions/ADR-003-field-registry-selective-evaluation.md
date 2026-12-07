@@ -65,6 +65,10 @@ requested separately.
   declaring its primitives yields a missing value, so ADR-002 Tier 1 must test the planner.
 
 ## Verification
+
+Human approval 2026-12-07 (all six flips together). All Verification checks
+executed: kernel-free at implementation, Tier-2 on the cluster 2026-12-07
+(see the index row and 03_CURRENT_STATUS for what the run fixed).
 - [x] `python -m pytest tests -q -k planner` (as tests/test_fields.py) → passes; asserts the primitive set for each group
 - [x] `python -c "...plan_fields(['local_time'])"` → ['et2lst', 'recgeo', 'sincpt\` → `['et2lst', 'recgeo', 'sincpt']`
 - [x] `python -c "...plan_fields(['geometry'])"` → ['recgeo', 'sincpt\` → `['recgeo', 'sincpt']`

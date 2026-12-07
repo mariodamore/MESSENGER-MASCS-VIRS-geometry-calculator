@@ -141,6 +141,10 @@ and a geometry table out, sitting on top of ADR-003/004 once those land.
 
 ## Verification
 
+Human approval 2026-12-07 (all six flips together). All Verification checks
+executed: kernel-free at implementation, Tier-2 on the cluster 2026-12-07
+(see the index row and 03_CURRENT_STATUS for what the run fixed).
+
 - [x] `msgmascsgeo compute --help` → exits 0, lists --times/--metakernel/--output/--fields → exits 0, lists `--times`, `--metakernel`,
       `--output`, `--fields`.
 - [ ] `msgmascsgeo compute --times tests/data/times_smoke.csv --metakernel

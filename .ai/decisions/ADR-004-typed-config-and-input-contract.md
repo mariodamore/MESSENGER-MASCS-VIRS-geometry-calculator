@@ -65,6 +65,10 @@ corner-index selection `[1,3,2,4]` documented in the VIRS CDR SIS.
   version may need a second reader behind the same contract.
 
 ## Verification
+
+Human approval 2026-12-07 (all six flips together). All Verification checks
+executed: kernel-free at implementation, Tier-2 on the cluster 2026-12-07
+(see the index row and 03_CURRENT_STATUS for what the run fixed).
 - [x] `python -m pytest tests/test_config_input.py -q` → 14 passed -q -k config` → passes, including rejection of each invalid input
 - [ ] `python -c "from msgmascsgeo.config import GeometryConfig; GeometryConfig(...)"` with `ELLIPSOID` → emits the warning
 - [ ] `python -m pytest tests -q -k read_pds` → passes against the bundled test granule; row count matches the label

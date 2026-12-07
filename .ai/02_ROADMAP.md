@@ -60,4 +60,4 @@ ADR-001 (strategy) ─┐
 ADR-003 and ADR-004 can be built together; ADR-006 needs the resolved field schema from
 ADR-003 and the chunk boundaries from ADR-005.
 
-_Last updated: 2026-12-07 @ 835be31_
+_Last updated: 2026-12-07 @ 6702603_

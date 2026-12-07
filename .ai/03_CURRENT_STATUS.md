@@ -1,8 +1,9 @@
-      to float, dask futures keyed by chunk start instead of the pid pair, dask
-      workers never furnishing the pool. Env note: the complete stack lives in conda
-      env `mertis` (spiceypy 8.3.0/CSPICE N0067) — `datascience` lacks spiceypy,
-      `mybase` lacks the geo stack. Machine `.env` was the untouched template; real
-      paths written into it 2026-12-07 (`.env.example` restored).
+      cluster volume, run A (ELLIPSOID) + run B (DSK, mercury_m005) both in the
+      published page. Gotcha documented: the conda quarto package's `bin/quarto`
+      computes the share dir as `../share` and the tools as `bin/tools/x86_64/*` —
+      neither matches the conda layout; render needs
+      `QUARTO_SHARE_PATH=<env>/share/quarto` plus tool symlinks, and the Makefile's
+      `-quarto render` was silently swallowing this failure.
 - [x] ADR-012 `Active` (2026-12-06, human-approved; all Verification checks run except
       the `compute` end-to-end one, deferred to ADR-011): `msgmascsgeo/pds.py` shared
       PDS3 reader; `lbl-inspect` and `time-extract` CLI verbs; granule ET exact.
@@ -37,9 +38,8 @@
 
 ## NEXT
 - [ ] Enable GitHub Pages (Settings → Pages → deploy from branch → `/docs`).
-- [ ] `MASCS_DSK=<mercury_m*.bds> make page` on the cluster: the page needs one run of the
-      merged notebook (section-7 figure came after the last page rebuild). `.env` on the
-      cluster now carries `MASCS_DSK`, so plain `make page` includes run B.
+- [ ] Push `main` (everything through 2026-12-07 is local: fixes, golden fixture,
+      executed notebook, rebuilt page, approved ADRs).
 - [x] Both notebooks execute clean (update_reproduction: 47 cells, 0 errors,
       2026-12-06; SPICE_MASCS: 31 cells, 0 errors, both surface models, 2026-12-07).
       Each writes its own folder under `notebooks/output/`.
@@ -117,4 +117,4 @@
 - Debt: the docs render needs quarto + quartodoc, and quartodoc required a pydantic
   upgrade (2.8.2 → 2.12.5) in the `datascience` env to import at all. — Impact: low
 
-_Last updated: 2026-12-07 @ 835be31_
+_Last updated: 2026-12-07 @ 6702603_

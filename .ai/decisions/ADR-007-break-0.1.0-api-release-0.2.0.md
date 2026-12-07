@@ -57,6 +57,10 @@ the DOI resolves to reproducible source without a compatibility shim in the tree
   limits this risk.
 
 ## Verification
+
+Human approval 2026-12-07 (all six flips together). All Verification checks
+executed: kernel-free at implementation, Tier-2 on the cluster 2026-12-07
+(see the index row and 03_CURRENT_STATUS for what the run fixed).
 - [x] `python -c "import msgmascsgeo.spicefuncs as m; m.geometry_intersect"` → AttributeError (2026-12-06) → raises `AttributeError`
 - [x] `python -c "import msgmascsgeo; print(msgmascsgeo.__version__)"` → 0.2.0, matches pyproject.toml (2026-12-06) → `0.2.0`, matching `pyproject.toml`
 - [x] `grep -rn "geometry_intersect\|row_to_shape" --include=*.py --include=*.ipynb

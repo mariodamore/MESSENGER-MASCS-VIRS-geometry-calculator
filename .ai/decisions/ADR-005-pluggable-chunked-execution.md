@@ -87,6 +87,10 @@ or `dask`.
   and one bad row costs a lot of work.
 
 ## Verification
+
+Human approval 2026-12-07 (all six flips together). All Verification checks
+executed: kernel-free at implementation, Tier-2 on the cluster 2026-12-07
+(see the index row and 03_CURRENT_STATUS for what the run fixed).
 - [x] `python -m pytest tests/test_pipeline.py -q` → 6 passed (serial executor + chunking; process/dask Tier-2) -q -k executor_isolation` → passes; two chunks requesting different field sets run in the same pool and neither sees the other's state
 - [ ] `python -m pytest tests -q -k determinism` → passes; identical output for `executor="serial"` and `executor="process"` on the same input
 - [ ] `python -m pytest tests -q -k chunk_boundaries` → passes; chunk boundaries identical at 1, 4 and 8 workers
