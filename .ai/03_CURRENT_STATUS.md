@@ -8,7 +8,7 @@
       the `compute` end-to-end one, deferred to ADR-011): `msgmascsgeo/pds.py` shared
       PDS3 reader; `lbl-inspect` and `time-extract` CLI verbs; granule ET exact.
       (That last check ran 2026-12-07, see Tier-2 above.)
-- [ ] FOV reproduction: the original CDR pipeline's construction is FOUND (2026-12-04):
+- [ ] FOV reproduction: FOUND (2026-12-04):
       centre = bore(t0 + INT_TIME/2), t0 from the CORRECTED SCLK time base (ms→µs rule);
       model hits all five delivered points to 0.149 km median on the bundled granule.
       Validated cross-epoch on nadir granules. Off-nadir ob2/ob3 granules miss by
@@ -22,9 +22,7 @@
 - [x] Quarto docs site (2026-12-06, ADR-013 `Active`, verified): `make docs` =
       notebook as `/index.ipynb` (gitignored) + quartodoc + quarto render; the notebook
       page plus `cli.html` and 14 reference pages. ADR-009 amended (rendering only).
-- [x] Section 7 archive-vs-model figure (2026-12-06, code done, page not rebuilt):
-      Archived/Model(no DTM)/Model(DTM) vs latitude; no archived ltime (PDS omits it).
-      Publishing needs `MASCS_DSK=<mercury_m*.bds> make page` on the cluster.
+      Rebuilt 2026-12-08 (cli `compute` section, `--label-dir`; section-7 figure out).
 - [x] Machine paths out of the notebooks (2026-12-06): repo-root `.env` (gitignored)
       via a stdlib loader in each setup cell; msgmascsgeo untouched.
 - [x] ADR-003..007 and ADR-011 implemented (2026-12-06): field registry, typed config,
@@ -35,28 +33,30 @@
 - [x] ADR-001/002/008/010 are `Active` as of 2026-12-06 (001 and 002 amended to the
       implemented reality before activation; 002's Tier-2 golden checks executed
       2026-12-07).
+      Archived 2026-12-08: pre-2026-12-06 NOW/NEXT detail →
+      `.ai/archive/2026-12-07-03_CURRENT_STATUS.md`.
 
 ## NEXT
 - [ ] Enable GitHub Pages (Settings → Pages → deploy from branch → `/docs`).
-- [ ] Push `main` (everything through 2026-12-07 is local: fixes, golden fixture,
-      executed notebook, rebuilt page, approved ADRs).
-- [x] Both notebooks execute clean (update_reproduction: 47 cells, 0 errors,
-      2026-12-06; SPICE_MASCS: 31 cells, 0 errors, both surface models, 2026-12-07).
-      Each writes its own folder under `notebooks/output/`.
-- [x] Test suite (2026-12-07): 85 tests — 84 pass with kernels (`make test` + the
-      4 Tier-2 golden tests in `tests/test_golden.py`), 82 pass with 2 loud skips on a
-      kernel-less path, 1 opt-in NAIF canary (`make test-download`). The golden
-      fixture capture found and fixed five real bugs (see NOW).
-- [x] Capture the ADR-002 Tier-2 golden fixture (2026-12-07, DONE):
-      `tests/golden/golden_orb_11224.json` + `tests/test_golden.py`. Regenerate
-      deliberately with `MSGMASCSGEO_REGENERATE_GOLDEN=1 pytest tests/test_golden.py`
-      in the same commit as the numbers change.
-- [x] ADR-003 field registry (2026-12-06): `fields.plan_fields`/`evaluate_fields`.
-- [x] ADR-004 `read_pds()` (2026-12-06): `input.read_pds`, INT_TIME from the data.
+- [ ] Push `main` (everything through 2026-12-08 is local: fixes, golden fixture,
+      executed notebook, rebuilt page with the section-7 figure, approved ADRs).
+- [x] Both notebooks execute clean (2026-12-06/07); test suite 90 tests;
+      golden fixture `tests/golden/golden_orb_11224.json` + `tests/test_golden.py`
+      (regenerate with `MSGMASCSGEO_REGENERATE_GOLDEN=1`); ADR-003 field registry;
+      ADR-004 `read_pds()`.
 - [ ] Confirm the Current Phase target date in `02_ROADMAP.md`, still `(inferred — confirm)`.
 - [ ] Confirm or correct the inferred Required Technologies in `00_CONSTRAINTS.md`.
 
 ## KNOWN_ISSUES
+- Fixed 2026-12-07/08, all verified on the real volume / real tree (details in the
+  2026-12-08 archive): (1) `fetch-kernels` cwd-relative defaults → anchored to
+  `REPO_ROOT`; (2) NIR DDR labels needed a symlink shadow tree for the central
+  `messmas_2001/label/` .fmt files → `--label-dir` on `lbl-inspect`/`time-extract`/
+  `compute` (`read_label(label_dir=)`, searched first), shadow tree no longer needed
+  for reads; (3) docs rebuilt 2026-12-08: cli.qmd gained the missing `compute` verb
+  section and the `--label-dir` options; page re-rendered from the 2026-12-07 cluster
+  notebook (section-7 figure now published; render needs
+  `QUARTO_SHARE_PATH=<env>/share/quarto` in this conda, see the NOW gotcha).
 - Trap (2026-12-06): the loader is in each notebook's setup cell, not in `msgmascsgeo` —
   the library keeps taking paths at runtime; do not move the loading there.
 - Blocker (re-verified 2026-12-04 with a position test, not just corner order): off-nadir
@@ -117,4 +117,4 @@
 - Debt: the docs render needs quarto + quartodoc, and quartodoc required a pydantic
   upgrade (2.8.2 → 2.12.5) in the `datascience` env to import at all. — Impact: low
 
-_Last updated: 2026-12-07 @ 6702603_
+_Last updated: 2026-12-08 @ da2c700_

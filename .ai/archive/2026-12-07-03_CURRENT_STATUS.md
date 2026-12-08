@@ -129,3 +129,37 @@
   upgrade (2.8.2 → 2.12.5) in the `datascience` env to import at all. — Impact: low
 
 _Last updated: 2026-12-07 @ 6702603_
+
+## Appended 2026-12-08 (trimmed from 03_CURRENT_STATUS to restore the 120-line cap)
+
+- FOV reproduction detail: the original CDR pipeline's construction is FOUND (2026-12-04):
+  centre = bore(t0 + INT_TIME/2), t0 from the CORRECTED SCLK time base (ms→µs rule);
+  model hits all five delivered points to 0.149 km median on the bundled granule.
+  Validated cross-epoch on nadir granules. Off-nadir ob2/ob3 granules miss by
+  thousands of km: the MASCS pivot-platform attitude is in NO mission CK — that
+  kernel set must be found first. See `.ai/UPDATE-FOV-REPRODUCTION.md` findings
+  4 and 6; details archived in `.ai/archive/2026-12-06-project-page.md`.
+- Notebooks: update_reproduction 47 cells / 0 errors (2026-12-06); SPICE_MASCS
+  31 cells / 0 errors, both surface models (2026-12-07). Each writes its own
+  folder under `notebooks/output/`.
+- Test suite detail (2026-12-07): 84 pass with kernels (`make test` + the 4 Tier-2
+  golden tests in `tests/test_golden.py`), 82 pass with 2 loud skips on a kernel-less
+  path, 1 opt-in NAIF canary (`make test-download`). The golden fixture capture found
+  and fixed five real bugs (see NOW of that date).
+- ADR-003 field registry (2026-12-06): `fields.plan_fields`/`evaluate_fields`.
+
+## Appended 2026-12-08, second trim (cap maintenance)
+
+- Fixed (2026-12-07): the `fetch-kernels` defaults in `msgmascsgeo/kernels.py` were
+  cwd-relative (`DEFAULT_METAKERNEL`, `default_kernels_dir()`); both now resolve
+  against `REPO_ROOT = Path(__file__).resolve().parents[1]`, so the CLI behaves
+  identically from any cwd under the editable install. No ADR — behaviour-preserving
+  where the old default was already correct (invocation from the repo root).
+- Fixed (2026-12-08): the recovered DDR tree stores its `.fmt` files centrally in
+  `messmas_2001/label/`, so NIR DDR labels (`VIRSND.FMT`) failed to read without a
+  symlink shadow tree. `read_label()`/`_find_structure()` now take an optional
+  `label_dir` (searched first); `--label-dir` added to `lbl-inspect`, `time-extract`
+  and `compute` (via `read_times`); recorded in the time-extract manifest. Verified
+  on the real volume: `virsnd_orb_11198_002612.lbl` reads with
+  `--label-dir .../messmas_2001/label` and still fails loudly without it. The shadow
+  tree workaround is no longer needed for reads.
