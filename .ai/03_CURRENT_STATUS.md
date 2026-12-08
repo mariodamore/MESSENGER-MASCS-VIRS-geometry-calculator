@@ -114,4 +114,4 @@
 - Debt: the docs render needs quarto + quartodoc, and quartodoc required a pydantic
   upgrade (2.8.2 → 2.12.5) in the `datascience` env to import at all. — Impact: low
 
-_Last updated: 2026-12-08 @ 4054ad8_
+_Last updated: 2026-12-08 @ cea81f9_
