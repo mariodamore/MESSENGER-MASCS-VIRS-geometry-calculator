@@ -27,9 +27,14 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
-#: Repo-relative default metakernel: the NAIF-subset .tm for 2011-08-12 shipped
-#: in this repository.
-DEFAULT_METAKERNEL = Path(
+#: Repository root, resolved from this file's installed location. Anchoring the
+#: defaults here keeps them cwd-independent for an editable install (or any
+#: install whose package tree sits inside the repo).
+REPO_ROOT = Path(__file__).resolve().parents[1]
+
+#: Default metakernel: the NAIF-subset .tm for 2011-08-12 shipped in this
+#: repository, resolved against REPO_ROOT.
+DEFAULT_METAKERNEL = REPO_ROOT / (
     "data/raw/spice_kernels/NASA/msgr_2011_v10_110812_110812.tm"
 )
 
@@ -540,7 +545,7 @@ def verify_metakernel(plan: FetchPlan) -> str | None:
 
 def default_kernels_dir() -> Path:
     """Where kernels live when the caller says nothing: the repo's raw data tree."""
-    return Path("data/raw/spice_kernels/NASA/messsp_1000/data").resolve()
+    return (REPO_ROOT / "data/raw/spice_kernels/NASA/messsp_1000/data").resolve()
 
 
 def cpu_hint() -> int:
