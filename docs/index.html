@@ -406,12 +406,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<div class="quarto-figure quarto-figure-center">
-<figure class="figure">
-<p><img src="./images/icon-256.png" class="img-fluid figure-img"></p>
-<figcaption>icon</figcaption>
-</figure>
-</div>
+<p><img src="./images/icon-256.png" class="img-fluid"></p>
 <p>The worked example of this repository, and the source of the project page. Repository: <a href="https://github.com/mariodamore/MESSENGER-MASCS-VIRS-geometry-calculator">mariodamore/MESSENGER-MASCS-VIRS-geometry-calculator</a> — rebuild this page with <code>make page</code>. Presented at LPSC 2023 (abstract <a href="https://www.hou.usra.edu/meetings/lpsc2023/pdf/2048.pdf">#2048</a>), citable at <a href="https://doi.org/10.5281/zenodo.7778374">DOI 10.5281/zenodo.7778374</a>.</p>
 <p>What the PDS delivers per spectrum (<code>virsvd_orb_*.lbl</code>) is the footprint <strong>centre</strong> plus four edge points (<code>TARGET_LATITUDE_SET</code> / <code>TARGET_LONGITUDE_SET</code>), and the illumination angles <strong>at the centre only</strong>. Two things are worth redoing, and this notebook does both on the same granule:</p>
 <table class="caption-top table">
@@ -445,7 +440,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>The figures are drawn on the NASA/USGS/JHU-APL MESSENGER MDIS global monochrome basemap (166 m/px), cut to the windows this example needs by <code>scripts/cut_basemap.py</code>.</p>
 <section id="setup" class="level2">
 <h2 class="anchored" data-anchor-id="setup">1. Setup</h2>
-<div id="b0908898" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-07T16:00:30.398388Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-07T16:00:30.398140Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-07T16:00:31.034009Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-07T16:00:31.033137Z&quot;}}" data-execution_count="1">
+<div id="0d0fd5f0" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-08T08:54:15.966116Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-08T08:54:15.965806Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-08T08:54:17.091753Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-08T08:54:17.091278Z&quot;}}" data-execution_count="1">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> glob</span>
@@ -541,7 +536,7 @@ SOURCE_METAKERNEL.exists()=True</code></pre>
 <li><code>SPARE_n</code> columns are not present on every granule, so they are dropped <strong>by prefix</strong>;</li>
 <li>the wide <code>TARGET_*_SET</code> columns are read through <code>ogr</code> directly — on some granules the fiona path silently drops them.</li>
 </ul>
-<div id="8be61133" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-07T16:00:31.036375Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-07T16:00:31.036162Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-07T16:00:31.180978Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-07T16:00:31.180070Z&quot;}}" data-execution_count="2">
+<div id="a080929a" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-08T08:54:17.094869Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-08T08:54:17.094654Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-08T08:54:17.421409Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-08T08:54:17.420606Z&quot;}}" data-execution_count="2">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> geopandas <span class="im">as</span> gpd</span>
@@ -553,7 +548,7 @@ SOURCE_METAKERNEL.exists()=True</code></pre>
 <span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>df <span class="op">=</span> df.reset_index(names<span class="op">=</span><span class="st">'pid'</span>)  <span class="co"># pid = primary ID, the row index used to group iFOVs</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
-<div id="1dc1b5d2" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-07T16:00:31.182864Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-07T16:00:31.182605Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-07T16:00:31.189834Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-07T16:00:31.189039Z&quot;}}" data-execution_count="3">
+<div id="ebf041df" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-08T08:54:17.424432Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-08T08:54:17.424229Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-08T08:54:17.430274Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-08T08:54:17.429686Z&quot;}}" data-execution_count="3">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># convert SPECTRUM_UTC_TIME to python datetime object</span></span>
@@ -561,7 +556,7 @@ SOURCE_METAKERNEL.exists()=True</code></pre>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">lambda</span> x: datetime.strptime(x.strip(), <span class="st">'%y%jT%H:%M:%S'</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
-<div id="271bc3a1" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-07T16:00:31.192014Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-07T16:00:31.191832Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-07T16:00:31.203817Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-07T16:00:31.202989Z&quot;}}" data-execution_count="4">
+<div id="4f30af3b" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-08T08:54:17.433330Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-08T08:54:17.433186Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-08T08:54:17.445595Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-08T08:54:17.444950Z&quot;}}" data-execution_count="4">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>df.iloc[[<span class="dv">0</span>, <span class="op">-</span><span class="dv">1</span>]].T</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -691,7 +686,7 @@ SOURCE_METAKERNEL.exists()=True</code></pre>
 </div>
 </div>
 </div>
-<div id="1dcd2a3a" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-07T16:00:31.205441Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-07T16:00:31.205318Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-07T16:00:31.214609Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-07T16:00:31.213654Z&quot;}}" data-execution_count="5">
+<div id="18c8fca3" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-08T08:54:17.448054Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-08T08:54:17.447949Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-08T08:54:17.460532Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-08T08:54:17.459780Z&quot;}}" data-execution_count="5">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>inDataSource <span class="op">=</span> ogr.Open(<span class="bu">str</span>(GRANULE))</span>
@@ -702,7 +697,7 @@ SOURCE_METAKERNEL.exists()=True</code></pre>
   warnings.warn(</code></pre>
 </div>
 </div>
-<div id="92bf4d00" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-07T16:00:31.216567Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-07T16:00:31.216442Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-07T16:00:31.261682Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-07T16:00:31.260719Z&quot;}}" data-execution_count="6">
+<div id="9dd64726" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-08T08:54:17.463450Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-08T08:54:17.463179Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-08T08:54:17.507733Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-08T08:54:17.506775Z&quot;}}" data-execution_count="6">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>TARGET_LONGITUDE_SET <span class="op">=</span> np.array([t.GetField(<span class="st">'TARGET_LONGITUDE_SET'</span>) <span class="cf">for</span> t <span class="kw">in</span> table])</span>
@@ -718,7 +713,7 @@ TARGET_LONGITUDE_SET.shape=(421, 5)
 stacked_latlon.shape=(2, 421, 5)</code></pre>
 </div>
 </div>
-<div id="0510d092" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-07T16:00:31.263547Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-07T16:00:31.263431Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-07T16:00:31.273529Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-07T16:00:31.272904Z&quot;}}" data-execution_count="7">
+<div id="98f976f2" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-08T08:54:17.511090Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-08T08:54:17.510962Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-08T08:54:17.521215Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-08T08:54:17.520802Z&quot;}}" data-execution_count="7">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co"># The five values are centre, uprange (c1), downrange (c2), port (c3), starboard (c4).</span></span>
@@ -730,7 +725,7 @@ stacked_latlon.shape=(2, 421, 5)</code></pre>
 <span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>points_list <span class="op">=</span> [shapely.geometry.Point(p) <span class="cf">for</span> p <span class="kw">in</span> stacked_latlon[:, :, <span class="dv">0</span>].T]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
-<div id="a83386a5" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-07T16:00:31.275495Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-07T16:00:31.275369Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-07T16:00:31.279612Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-07T16:00:31.279006Z&quot;}}" data-execution_count="8">
+<div id="42785602" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-08T08:54:17.524769Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-08T08:54:17.524654Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-08T08:54:17.529905Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-08T08:54:17.528803Z&quot;}}" data-execution_count="8">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>gdf_pds_poly <span class="op">=</span> gpd.GeoDataFrame(df.copy(), geometry<span class="op">=</span>polygon_list)</span>
@@ -740,7 +735,7 @@ stacked_latlon.shape=(2, 421, 5)</code></pre>
 <section id="the-ground-the-footprints-sit-on" class="level3">
 <h3 class="anchored" data-anchor-id="the-ground-the-footprints-sit-on">The ground the footprints sit on</h3>
 <p>Background imagery is the MESSENGER MDIS global monochrome basemap, 166 m/px. The mosaic itself is 4.3 GB of third-party data and stays outside the repository; <code>scripts/cut_basemap.py</code> cuts the four windows this example needs, and <code>data/processed/mdis_basemap/</code> carries them into the repo with a <code>provenance.json</code> naming the source. The zoom windows are at the mosaic’s native 166 m; the track window covers 392 km and is decimated to what the page can show. Without the cutouts the figures still draw, on a blank background, and say so.</p>
-<div id="ade51440" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-07T16:00:31.281959Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-07T16:00:31.281790Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-07T16:00:31.324946Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-07T16:00:31.323996Z&quot;}}" data-execution_count="9">
+<div id="7446d02a" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-08T08:54:17.532458Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-08T08:54:17.532264Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-08T08:54:17.620355Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-08T08:54:17.619448Z&quot;}}" data-execution_count="9">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co"># The cut tool doubles as the tile reader, so there is one implementation of the format.</span></span>
@@ -778,7 +773,7 @@ stacked_latlon.shape=(2, 421, 5)</code></pre>
   row_420: 170x179 px at 166 m/px, box W/S/E/N 59.235, -19.153, 59.935, -18.453, from Mercury_MESSENGER_MDIS_Basemap_BDR_Mosaic_Global_166m.WG84.cog.tif</code></pre>
 </div>
 </div>
-<div id="f5929d8a" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-07T16:00:31.327048Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-07T16:00:31.326802Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-07T16:00:31.728665Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-07T16:00:31.727920Z&quot;}}" data-execution_count="10">
+<div id="65ec84d7" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-08T08:54:17.623793Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-08T08:54:17.623421Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-08T08:54:18.079530Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-08T08:54:18.078694Z&quot;}}" data-execution_count="10">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>[<span class="fl">6.5</span>, <span class="dv">11</span>])</span>
@@ -811,7 +806,7 @@ stacked_latlon.shape=(2, 421, 5)</code></pre>
 <li>the <strong>ESA DSK terrain model is not on the NASA archive</strong>, so it can never be downloaded — it is cloned with <code>data/raw/spice_kernels/clone_ESA_DSK.sh</code> or pointed at with <code>MASCS_DSK</code>.</li>
 </ul>
 <p>Whatever is missing is dropped from a <em>derived</em> copy written to <code>notebooks/output/</code>; the source metakernel is never modified.</p>
-<div id="d3353980" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-07T16:00:31.734816Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-07T16:00:31.734566Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-07T16:00:31.831839Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-07T16:00:31.830956Z&quot;}}" data-execution_count="11">
+<div id="505d9a85" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-08T08:54:18.086506Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-08T08:54:18.086341Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-08T08:54:18.208719Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-08T08:54:18.207879Z&quot;}}" data-execution_count="11">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> msgmascsgeo <span class="im">import</span> fields, kernels, spicefuncs</span>
@@ -880,7 +875,7 @@ stacked_latlon.shape=(2, 421, 5)</code></pre>
 DSK=None</code></pre>
 </div>
 </div>
-<div id="25c7ada0" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-07T16:00:31.833669Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-07T16:00:31.833556Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-07T16:00:31.867790Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-07T16:00:31.867084Z&quot;}}" data-execution_count="12">
+<div id="bbf22c7e" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-08T08:54:18.210875Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-08T08:54:18.210752Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-08T08:54:18.273103Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-08T08:54:18.272698Z&quot;}}" data-execution_count="12">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="co"># The DSK entry is the one thing that may change the kernel list, so it goes through</span></span>
@@ -911,7 +906,7 @@ DSK=None</code></pre>
 wrote /home/kidpixo/Documents/work/ISSI_Galliano/code/MESSENGER-MASCS-VIRS-geometry-calculator/notebooks/output/SPICE_MASCS/msgr_2011_nodsk.tm</code></pre>
 </div>
 </div>
-<div id="ab0bfdc0" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-07T16:00:31.869896Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-07T16:00:31.869778Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-07T16:00:31.965013Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-07T16:00:31.964085Z&quot;}}" data-execution_count="13">
+<div id="e1286d2b" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-08T08:54:18.276117Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-08T08:54:18.275987Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-08T08:54:18.379256Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-08T08:54:18.378755Z&quot;}}" data-execution_count="13">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> spiceypy</span>
@@ -928,7 +923,7 @@ wrote /home/kidpixo/Documents/work/ISSI_Galliano/code/MESSENGER-MASCS-VIRS-geome
 <section id="the-instrument-one-instantaneous-field-of-view" class="level2">
 <h2 class="anchored" data-anchor-id="the-instrument-one-instantaneous-field-of-view">4. The instrument: one instantaneous field of view</h2>
 <p>VIRS is a <strong>fixed spectrograph</strong> — no scan mirror (SIS sec.&nbsp;2). Its FOV is a circular cone of 0.023 deg diameter fed by the fiber pickoff, so the instantaneous footprint is a small circle on the surface. It is sampled here as a polygon of <code>FOV_POINTS_N</code> points, which is also what <code>spicefuncs.sis_footprint()</code> uses to measure the footprint width.</p>
-<div id="41a8e030" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-07T16:00:31.966902Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-07T16:00:31.966784Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-07T16:00:31.989140Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-07T16:00:31.988512Z&quot;}}" data-execution_count="14">
+<div id="60924952" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-08T08:54:18.382106Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-08T08:54:18.381966Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-08T08:54:18.416572Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-08T08:54:18.416041Z&quot;}}" data-execution_count="14">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>sensor, target, observer <span class="op">=</span> <span class="st">'MSGR_MASCS_VIRS'</span>, <span class="st">'MERCURY'</span>, <span class="st">'MESSENGER'</span></span>
@@ -964,7 +959,7 @@ wrote /home/kidpixo/Documents/work/ISSI_Galliano/code/MESSENGER-MASCS-VIRS-geome
 </pre>
 </div>
 </div>
-<div id="9430bb04" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-07T16:00:31.990516Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-07T16:00:31.990401Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-07T16:00:32.106243Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-07T16:00:32.105327Z&quot;}}" data-execution_count="15">
+<div id="79de9f13" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-08T08:54:18.419721Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-08T08:54:18.419509Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-08T08:54:18.550282Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-08T08:54:18.549742Z&quot;}}" data-execution_count="15">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>bound_norm <span class="op">=</span> bounds[<span class="dv">0</span>] <span class="op">/</span> spiceypy.unorm(bounds[<span class="dv">0</span>])[<span class="dv">1</span>]</span>
@@ -977,7 +972,8 @@ wrote /home/kidpixo/Documents/work/ISSI_Galliano/code/MESSENGER-MASCS-VIRS-geome
 <span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>plt.scatter(<span class="dv">0</span>, <span class="dv">0</span>, s<span class="op">=</span><span class="dv">30</span>)</span>
 <span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>plt.xlabel(<span class="st">'X'</span>)</span>
 <span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a>plt.ylabel(<span class="st">'Y'</span>)</span>
-<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a>_ <span class="op">=</span> plt.title(<span class="ss">f'MASCS VIS instantaneous FOV (iFOV), </span><span class="sc">{</span>FOV_POINTS_N<span class="sc">}</span><span class="ss"> points'</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a>_ <span class="op">=</span> plt.xticks(rotation<span class="op">=</span><span class="dv">30</span>)   <span class="co"># km-scale ticks: the labels are long and overlap</span></span>
+<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a>_ <span class="op">=</span> plt.title(<span class="ss">f'MASCS VIS instantaneous FOV (iFOV), </span><span class="sc">{</span>FOV_POINTS_N<span class="sc">}</span><span class="ss"> points'</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display">
 <div>
@@ -992,7 +988,7 @@ wrote /home/kidpixo/Documents/work/ISSI_Galliano/code/MESSENGER-MASCS-VIRS-geome
 <h2 class="anchored" data-anchor-id="time-base">5. Time base</h2>
 <p><code>SPECTRUM_UTC_TIME</code> has 1-second resolution, which is the whole difference between <code>utc2et(UTC)</code> and the spacecraft clock — so the time base is MET, and the UTC field is for humans.</p>
 <p><strong>Units trap:</strong> <code>SPECTRUM_SUBSECONDS</code> is in <strong>milliseconds</strong> (<code>virsvd.fmt</code>) but MESSENGER SCLK field 2 counts <strong>microseconds</strong> (<code>SCLK01_MODULI = (2^28, 1e6)</code> in <code>messenger_2548.tsc</code>). Writing the millisecond value after the decimal point truncates the tag to at most 1 ms and displaces every footprint by up to half a sweep. <code>spicefuncs.spectrum_et()</code> builds the SCLK string correctly.</p>
-<div id="5bd88caa" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-07T16:00:32.108091Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-07T16:00:32.107961Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-07T16:00:32.118042Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-07T16:00:32.117212Z&quot;}}" data-execution_count="16">
+<div id="09ef1cc0" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-08T08:54:18.553280Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-08T08:54:18.553129Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-08T08:54:18.563299Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-08T08:54:18.562725Z&quot;}}" data-execution_count="16">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> re</span>
@@ -1025,7 +1021,7 @@ c2     = centre - (|sweep| + width)/2 along the sweep   # downrange,       at t0
 c3/c4  = centre +/- width/2 across the sweep            # port / starboard</code></pre>
 <p><code>|sweep|</code> is how far the boresight moved during the integration and <code>width</code> the instantaneous iFOV width. VIRS has no scan mirror, so that sweep is <strong>spacecraft attitude motion</strong>, which here largely cancels the ground-track motion.</p>
 <p>Distances are measured on a tangent plane anchored at the row’s start boresight; over a footprint of a few km the flat-earth error is well under a metre.</p>
-<div id="b63ae7ea" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-07T16:00:32.119784Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-07T16:00:32.119670Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-07T16:00:32.123766Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-07T16:00:32.123006Z&quot;}}" data-execution_count="17">
+<div id="01e81d23" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-08T08:54:18.566028Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-08T08:54:18.565902Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-08T08:54:18.570194Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-08T08:54:18.569458Z&quot;}}" data-execution_count="17">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> to_plane(lon, lat, lon0, lat0):</span>
@@ -1049,7 +1045,7 @@ c3/c4  = centre +/- width/2 across the sweep            # port / starboard</code
 <pre><code>runs to execute: ['ELLIPSOID']</code></pre>
 </div>
 </div>
-<div id="2e4714d6" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-07T16:00:32.126133Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-07T16:00:32.126013Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-07T16:00:36.748660Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-07T16:00:36.747779Z&quot;}}" data-execution_count="18">
+<div id="a6693c9a" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-08T08:54:18.573551Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-08T08:54:18.573331Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-08T08:54:23.479134Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-08T08:54:23.478314Z&quot;}}" data-execution_count="18">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> time</span>
@@ -1067,13 +1063,13 @@ c3/c4  = centre +/- width/2 across the sweep            # port / starboard</code
 <span id="cb28-13"><a href="#cb28-13" aria-hidden="true" tabindex="-1"></a>    _t0 <span class="op">=</span> time.perf_counter()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>ELLIPSOID: 421 rows in 4.6 s</code></pre>
+<pre><code>ELLIPSOID: 421 rows in 4.9 s</code></pre>
 </div>
 </div>
 <section id="run-a-fidelity-of-the-reproduction" class="level3">
 <h3 class="anchored" data-anchor-id="run-a-fidelity-of-the-reproduction">Run A — fidelity of the reproduction</h3>
 <p>Distance from each modelled point to the delivered point it should be. The port/starboard pair is an ordering convention, so whichever assignment is closer is kept.</p>
-<div id="131f6076" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-07T16:00:36.750913Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-07T16:00:36.750790Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-07T16:00:36.784097Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-07T16:00:36.783231Z&quot;}}" data-execution_count="19">
+<div id="3698368f" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-08T08:54:23.481077Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-08T08:54:23.480950Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-08T08:54:23.514567Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-08T08:54:23.513893Z&quot;}}" data-execution_count="19">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>NAMES <span class="op">=</span> [<span class="st">'c1_uprange'</span>, <span class="st">'c2_downrange'</span>, <span class="st">'c3_port'</span>, <span class="st">'c4_starboard'</span>]</span>
@@ -1109,7 +1105,7 @@ std        0.299         0.312    0.295         0.303   0.299
 max        1.620         1.739    1.686         1.694   1.690</code></pre>
 </div>
 </div>
-<div id="5eb09678" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-07T16:00:36.785889Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-07T16:00:36.785775Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-07T16:00:36.798424Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-07T16:00:36.797484Z&quot;}}" data-execution_count="20">
+<div id="507b4bdc" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-08T08:54:23.516827Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-08T08:54:23.516620Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-08T08:54:23.529247Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-08T08:54:23.528553Z&quot;}}" data-execution_count="20">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="co"># The extents, which is where the construction shows itself.</span></span>
@@ -1163,7 +1159,7 @@ The instantaneous iFOV is 1.60 km across on every row, but the delivered long ax
 <section id="the-swept-footprint-which-is-not-a-diamond" class="level3">
 <h3 class="anchored" data-anchor-id="the-swept-footprint-which-is-not-a-diamond">The swept footprint, which is not a diamond</h3>
 <p>Both the delivered polygon and <code>sis_footprint()</code> are diamonds, because the LBL stores five points and five points draw a diamond. What the instrument actually illuminated during <code>INT_TIME</code> is the <strong>union of the iFOV over the integration</strong>: the convex hull of the FOV ring at <code>t0</code> and the ring at <code>t0 + T</code>, which is a stadium. It shares the diamond’s centre, both of its extents and its bounding box, and it bulges <em>outside</em> the diamond at the four shoulders where the diamond cuts the corner. That gap is the price of the five-point representation, and it matters as soon as the footprint is used as a region of interest.</p>
-<div id="dff5817d" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-07T16:00:36.800253Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-07T16:00:36.800137Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-07T16:00:40.999192Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-07T16:00:40.998301Z&quot;}}" data-execution_count="21">
+<div id="bff5c786" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-08T08:54:23.531490Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-08T08:54:23.531283Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-08T08:54:28.006509Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-08T08:54:28.005568Z&quot;}}" data-execution_count="21">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Every 2nd ray of the iFOV ring: the hull then deviates from the full ring by the sagitta</span></span>
@@ -1198,10 +1194,10 @@ The instantaneous iFOV is 1.60 km across on every row, but the delivered long ax
 <span id="cb34-30"><a href="#cb34-30" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f'</span><span class="sc">{</span>time<span class="sc">.</span>perf_counter() <span class="op">-</span> _t0<span class="sc">:.1f}</span><span class="ss"> s'</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>swept hulls: 1 model(s) x 421 rows in 4.2 s</code></pre>
+<pre><code>swept hulls: 1 model(s) x 421 rows in 4.5 s</code></pre>
 </div>
 </div>
-<div id="a709ac35" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-07T16:00:41.001029Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-07T16:00:41.000900Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-07T16:00:41.054948Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-07T16:00:41.054176Z&quot;}}" data-execution_count="22">
+<div id="fe705a36" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-08T08:54:28.008286Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-08T08:54:28.008147Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-08T08:54:28.075546Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-08T08:54:28.074987Z&quot;}}" data-execution_count="22">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Areas need a plane: on lon/lat the unit is deg^2. Same tangent plane as everywhere else,</span></span>
@@ -1240,7 +1236,7 @@ max        18.873    37.579           0.731
 The delivered diamond covers 58% of the swept iFOV. Same centre, same length, same width: the difference is the corners, which the five-point representation cannot express.</code></pre>
 </div>
 </div>
-<div id="0ba9eed1" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-07T16:00:41.056994Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-07T16:00:41.056869Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-07T16:00:41.535185Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-07T16:00:41.534295Z&quot;}}" data-execution_count="23">
+<div id="1183f406" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-08T08:54:28.078852Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-08T08:54:28.078606Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-08T08:54:28.635826Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-08T08:54:28.635019Z&quot;}}" data-execution_count="23">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="co"># One shared panel shape for the three panels. `set_aspect('equal')` is</span></span>
@@ -1307,7 +1303,7 @@ Ignoring fixed y limits to fulfill fixed data aspect with adjustable data limits
 <section id="run-b-the-update-the-terrain-model-buys" class="level2">
 <h2 class="anchored" data-anchor-id="run-b-the-update-the-terrain-model-buys">7. Run B — the update the terrain model buys</h2>
 <p>Same kernels, same times, same construction: only the surface differs. What changes is where the ray meets the ground, and everything that follows from the intercept point — altitude (the topography itself), the illumination angles, and the local solar time the PDS does not deliver.</p>
-<div id="8c7428d9" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-07T16:00:41.537548Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-07T16:00:41.537421Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-07T16:00:41.541240Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-07T16:00:41.540418Z&quot;}}" data-execution_count="24">
+<div id="701cb098" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-08T08:54:28.638968Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-08T08:54:28.638815Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-08T08:54:28.642526Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-08T08:54:28.641870Z&quot;}}" data-execution_count="24">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> DSK:</span>
@@ -1326,7 +1322,7 @@ Ignoring fixed y limits to fulfill fixed data aspect with adjustable data limits
 <pre><code>no DSK terrain model on this machine: run B skipped. Clone it (data/raw/spice_kernels/clone_ESA_DSK.sh) or set MASCS_DSK.</code></pre>
 </div>
 </div>
-<div id="92c17621" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-07T16:00:41.542940Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-07T16:00:41.542825Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-07T16:00:41.567713Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-07T16:00:41.566886Z&quot;}}" data-execution_count="25">
+<div id="a518c422" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-08T08:54:28.645375Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-08T08:54:28.645176Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-08T08:54:28.674805Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-08T08:54:28.674061Z&quot;}}" data-execution_count="25">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="co"># The angles and the local time, on a subset of rows: the field registry resolves</span></span>
@@ -1457,7 +1453,7 @@ Ignoring fixed y limits to fulfill fixed data aspect with adjustable data limits
 </div>
 </div>
 </div>
-<div id="a29e10a9" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-07T16:00:41.569477Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-07T16:00:41.569361Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-07T16:00:41.574508Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-07T16:00:41.573709Z&quot;}}" data-execution_count="26">
+<div id="f89be405" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-08T08:54:28.677059Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-08T08:54:28.676922Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-08T08:54:28.682098Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-08T08:54:28.681462Z&quot;}}" data-execution_count="26">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="bu">len</span>(<span class="bu">set</span>(meas.method)) <span class="op">&gt;</span> <span class="dv">1</span>:</span>
@@ -1494,7 +1490,7 @@ Ignoring fixed y limits to fulfill fixed data aspect with adjustable data limits
 <section id="archived-vs-modelled-against-latitude" class="level3">
 <h3 class="anchored" data-anchor-id="archived-vs-modelled-against-latitude">Archived vs modelled, against latitude</h3>
 <p>The archive delivers the three illumination angles at the footprint centre only, computed on the ellipsoid. Plotted against latitude: <strong>Archived (no DTM)</strong> and <strong>Model (no DTM)</strong> must sit on top of each other — section 6’s reproduction check, repeated in angle space — and the offset of <strong>Model (DTM)</strong> from both is what the terrain buys. Local solar time has no archived series (the PDS does not deliver it, which is why it is computed at all); there the two models agree, and the panel shows one line.</p>
-<div id="c4417e4d" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-07T16:00:41.576582Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-07T16:00:41.576462Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-07T16:00:41.885039Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-07T16:00:41.884166Z&quot;}}" data-execution_count="27">
+<div id="4d4f75f6" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-08T08:54:28.684305Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-08T08:54:28.684181Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-08T08:54:29.044551Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-08T08:54:29.043804Z&quot;}}" data-execution_count="27">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="co"># The archived latitude is the delivered centre point (`TARGET_LATITUDE_SET` column 0),</span></span>
@@ -1560,7 +1556,7 @@ Ignoring fixed y limits to fulfill fixed data aspect with adjustable data limits
 <section id="save" class="level2">
 <h2 class="anchored" data-anchor-id="save">8. Save</h2>
 <p>Everything lands in <code>notebooks/output/SPICE_MASCS/</code> (gitignored): the delivered and modelled footprints as GeoJSON for overlay in QGIS, and a <code>summary.json</code> carrying every parameter this run used, so the numbers above can be reproduced.</p>
-<div id="5a487f2c" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-07T16:00:41.886842Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-07T16:00:41.886724Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-07T16:00:41.895781Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-07T16:00:41.895008Z&quot;}}" data-execution_count="28">
+<div id="564b7776" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-08T08:54:29.046706Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-08T08:54:29.046576Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-08T08:54:29.055281Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-08T08:54:29.054968Z&quot;}}" data-execution_count="28">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb45"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>RUN_PARAMETERS <span class="op">=</span> {</span>
@@ -1620,7 +1616,7 @@ Ignoring fixed y limits to fulfill fixed data aspect with adjustable data limits
 <pre><code>wrote /home/kidpixo/Documents/work/ISSI_Galliano/code/MESSENGER-MASCS-VIRS-geometry-calculator/notebooks/output/SPICE_MASCS/summary.json</code></pre>
 </div>
 </div>
-<div id="1998338b" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-07T16:00:41.897635Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-07T16:00:41.897516Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-07T16:00:42.116495Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-07T16:00:42.115682Z&quot;}}" data-execution_count="29">
+<div id="f318701a" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-08T08:54:29.057456Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-08T08:54:29.057342Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-08T08:54:29.337476Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-08T08:54:29.336693Z&quot;}}" data-execution_count="29">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb47"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Delivered and modelled footprints as GeoJSON, one layer per surface model: the diamond</span></span>
@@ -1646,7 +1642,7 @@ wrote /home/kidpixo/Documents/work/ISSI_Galliano/code/MESSENGER-MASCS-VIRS-geome
 wrote /home/kidpixo/Documents/work/ISSI_Galliano/code/MESSENGER-MASCS-VIRS-geometry-calculator/notebooks/output/SPICE_MASCS/swept_footprints_ellipsoid.geojson</code></pre>
 </div>
 </div>
-<div id="d717be64" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-07T16:00:42.118244Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-07T16:00:42.118130Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-07T16:00:42.139079Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-07T16:00:42.138264Z&quot;}}" data-execution_count="30">
+<div id="f538eb07" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-08T08:54:29.339419Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-08T08:54:29.339294Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-08T08:54:29.365942Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-08T08:54:29.365083Z&quot;}}" data-execution_count="30">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb49"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a>gdf_pds_poly.to_csv(OUTPUT <span class="op">/</span> <span class="st">'delivered_granule.csv.zip'</span>)</span>
@@ -1659,7 +1655,7 @@ wrote /home/kidpixo/Documents/work/ISSI_Galliano/code/MESSENGER-MASCS-VIRS-geome
 wrote /home/kidpixo/Documents/work/ISSI_Galliano/code/MESSENGER-MASCS-VIRS-geometry-calculator/notebooks/output/SPICE_MASCS/angles_and_local_time.csv</code></pre>
 </div>
 </div>
-<div id="facff658" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-07T16:00:42.141065Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-07T16:00:42.140919Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-07T16:00:42.144620Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-07T16:00:42.143827Z&quot;}}" data-execution_count="31">
+<div id="7333ce61" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-08T08:54:29.368177Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-08T08:54:29.367993Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-08T08:54:29.373238Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-08T08:54:29.372389Z&quot;}}" data-execution_count="31">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb51"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a>spiceypy.kclear()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>

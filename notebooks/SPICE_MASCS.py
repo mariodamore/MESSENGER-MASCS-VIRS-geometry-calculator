@@ -378,6 +378,7 @@ plt.scatter(fov_points[:, 0], fov_points[:, 1], s=30)
 plt.scatter(0, 0, s=30)
 plt.xlabel('X')
 plt.ylabel('Y')
+_ = plt.xticks(rotation=30)   # km-scale ticks: the labels are long and overlap
 _ = plt.title(f'MASCS VIS instantaneous FOV (iFOV), {FOV_POINTS_N} points')
 
 # %% [markdown]
