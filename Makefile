@@ -1,5 +1,6 @@
 .PHONY: clean data lint requirements sync_data_to_s3 sync_data_from_s3 page page-sync \
-page-run page-html docs docs-sync docs-render test test-download
+page-run page-html docs docs-sync docs-render test test-download install_package \
+install_develop
 
 #################################################################################
 # GLOBALS                                                                       #
@@ -8,22 +9,13 @@ page-run page-html docs docs-sync docs-render test test-download
 PROJECT_DIR := $(shell dirname $(realpath $(lastword $(MAKEFILE_LIST))))
 BUCKET = [OPTIONAL] your-bucket-for-syncing-data (do not include 's3://')
 PROFILE = default
-PROJECT_NAME = messenger-mercury-surface-cassification-unsupervised_dlr
 PYTHON_INTERPRETER = python
-
-ifeq (,$(shell which conda))
-HAS_CONDA=False
-else
-HAS_CONDA=True
-endif
-
-CONDA_INTERPRETER:=$(shell type -p mamba || echo conda)
 #################################################################################
 # COMMANDS                                                                      #
 #################################################################################
 
 ## Install Python Dependencies
-requirements: test_environment
+requirements:
 	$(PYTHON_INTERPRETER) -m pip install -U pip setuptools wheel
 	$(PYTHON_INTERPRETER) -m pip install -r requirements.txt
 
@@ -43,24 +35,6 @@ clean:
 ## Lint using flake8
 lint:
 	flake8 src
-
-## Set up python interpreter environment
-create_environment:
-ifeq (True,$(HAS_CONDA))
-	@echo ">>> Detected $(CONDA_INTERPRETER), creating conda environment."
-	$(CONDA_INTERPRETER) create --name $(PROJECT_NAME) --file requirements.txt python=3
-	@echo ">>> New conda env created. Activate with:\nsource activate $(PROJECT_NAME)"
-else
-	$(PYTHON_INTERPRETER) -m pip install -q virtualenv virtualenvwrapper
-	@echo ">>> Installing virtualenvwrapper if not already installed.\nMake sure the following lines are in shell startup file\n\
-	export WORKON_HOME=$$HOME/.virtualenvs\nexport PROJECT_HOME=$$HOME/Devel\nsource /usr/local/bin/virtualenvwrapper.sh\n"
-	@bash -c "source `which virtualenvwrapper.sh`;mkvirtualenv $(PROJECT_NAME) --python=$(PYTHON_INTERPRETER)"
-	@echo ">>> New virtualenv created. Activate with:\nworkon $(PROJECT_NAME)"
-endif
-
-## Test python environment is setup correctly
-test_environment:
-	$(PYTHON_INTERPRETER) test_environment.py
 
 ## Build the whole project page: jupytext -> execute -> docs/index.html, then the
 ## Quarto site (API + CLI pages) around it.
