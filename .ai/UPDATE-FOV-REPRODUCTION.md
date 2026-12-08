@@ -134,6 +134,19 @@ Measured facts on the bundled granule:
    found (JHU/APL MESSENGER SPICE pages, or a `mascs_*.bc` from the mission team),
    the reproduction is only valid for parked-platform (nadir) observations — which is
    what all `orb` granules and the tested ob4 one are.
+   **REFUTED 2026-12-08**: the "missing attitude kernel" conclusion was wrong. The
+   thousands-of-km misses were a **SCLK partition bug in the analysis scripts**: the
+   ob2/ob3 METs are partition-2 counts (labels say
+   `SPACECRAFT_CLOCK_START_COUNT = "2/..."`), but the scripts decoded them against
+   partition 1 and got 2004-era epochs. With `scs2e(-236, '2/...')` and the plain
+   monthly bus CKs (msgr_1302/1303_v02 for ob2, msgr_1402/1403_v02 for ob3), every
+   row intercepts Mercury. No pivot kernel is needed — and none exists anywhere in
+   `messsp_1000` (verified: only bus −236000, panel −236001/2 and MDIS −236890/1/2
+   frames). ob2 13047 now reproduces to 0.02–0.1 deg (~1–4 km, same order as the
+   2011 reference). ob3 14062 keeps a **rigid ~17 deg offset in the delivered
+   geometry itself** (nadir and boresight both, std 0.16 deg, no time shift −600…+600 s
+   reconciles it) — a producer-side discrepancy in that DDR product, flagged to the
+   data provider. Fixtures: `tests/test_fixture_ob2_ob3.py`.
 
 ## Surface model
 
@@ -181,10 +194,13 @@ much of the residual is topography — expect the across-sweep σ 0.24 km floor 
    artefacts are in `notebooks/output/`. The investigation scripts behind this item
    are in `.ai/archive/2026-12-04-sign-test-scripts/` (`delta_fit*.py`,
    `timebase_test.py`, `pipeline_test.py`).
-5. **Find the MASCS pivot attitude source** for the ob2/ob3 off-nadir granules (see
-   finding 6): JHU/APL MESSENGER SPICE kernel pages, or ask the MASCS team. Until then,
-   restrict reproduction claims to nadir (parked-platform) granules and note the
-   limitation in ADR-004.
+5. ~~**Find the MASCS pivot attitude source**~~ — CLOSED 2026-12-08, refuted: no such
+   kernel is needed. The ob2/ob3 misses were the analysis scripts' partition-1 SCLK
+   bug; with partition 2 (`"2/..."` from the LBL, as `msgmascsgeo.input.sclk_partition`
+   already parses it) the plain bus CKs reproduce ob2 to ~0.1 deg and ob3 intercepts
+   on every row. See the REFUTED 2026-12-08 note on finding 6 above, and the residual
+   delivered-data caveat for ob3. Reproduction claims may extend to these off-nadir
+   granules, modulo the ob3 delivered-geometry discrepancy.
    RE-CHECKED 2026-12-04 (third session, position test, not just sign): with the
    corrected time base (partition from the LBL, ms→µs SCLK string) and the proven
    binary offsets (TARGET_*_SET at bytes 10311/10351 as 5×`>f8`), ob4 14311 (parked
