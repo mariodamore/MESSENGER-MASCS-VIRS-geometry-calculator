@@ -17,12 +17,13 @@ msgmascsgeo fetch-kernels   # resolve + download the kernel set (ADR-008)
 msgmascsgeo show-defaults   # print the computed geometry defaults
 msgmascsgeo lbl-inspect     # schema / sample of a PDS3 label (ADR-012)
 msgmascsgeo time-extract    # walk a tree of .lbl → times table (ADR-012)
+msgmascsgeo compute         # times file + metakernel → geometry rows (ADR-011)
 ```
 
 The pipeline the verbs implement:
 
 ```
-fetch-kernels → [lbl-inspect] → time-extract → compute (ADR-011, pending)
+fetch-kernels → [lbl-inspect] → time-extract → compute (ADR-011)
    kernels        explore          times file     geometry
 ```
 
@@ -53,10 +54,15 @@ msgmascsgeo fetch-kernels --dry-run --json
 
 Key options:
 
-- `--metakernel PATH` — the source metakernel (default: the repo's bundled
-  `msgr_2011_v10_110812_110812.tm`).
+- `--metakernel PATH` — the source metakernel. Defaults to the repo's bundled
+  `msgr_2011_v10_110812_110812.tm`, resolved against the package's own
+  location — the default works from any working directory. Since year-split
+  mission metakernels (e.g. `msgr_2013_v06.tm`) must be passed explicitly
+  anyway, the default matters mostly for the bundled-subset workflow.
 - `--kernels-dir PATH` — use this kernel tree instead of the metakernel's own
-  `PATH_VALUES`; an existing tree is reused, never re-downloaded.
+  `PATH_VALUES`; an existing tree is reused, never re-downloaded. Its default
+  (the repo's `data/raw/spice_kernels/NASA/messsp_1000/data`) is likewise
+  anchored to the package location, not the working directory.
 - `--dsk PATH` — the exact DSK terrain model file. It replaces any DSK the
   metakernel already lists and is the **only** option that produces a
   modified derived metakernel.
@@ -125,6 +131,12 @@ msgmascsgeo lbl-inspect *.lbl --format csv
 ```
 
 - `labels...` — one or more label files; each gets its own report block.
+- `--label-dir DIR` — extra directory to search for the labels' `^STRUCTURE`
+  `.fmt` files, tried **before** the label's own directory. For archives that
+  store format definitions centrally — the recovered DDR tree keeps them in
+  `messmas_2001/label/`, far from the read-only per-granule directories; the
+  same directory serves every label, so no per-directory `label/` symlink
+  tree is needed.
 - `--columns NAME` (repeatable, case-insensitive) — restrict the report; an
   unknown name aborts with the list of what the label actually offers.
 - `--sample N` — print the first N records after the schema.
@@ -163,6 +175,9 @@ msgmascsgeo time-extract --root data/cdr/ --output times.parquet \
   `INT_TIME`, `SPECTRUM_UTC_TIME`. Matched case-insensitively; an unknown
   name aborts naming the available ones.
 - `--glob PATTERN` — label pattern under `--root` (default `*.lbl`).
+- `--label-dir DIR` — extra directory to search for the labels' `^STRUCTURE`
+  `.fmt` files, tried before the label's own directory; for archives that
+  store format definitions centrally (see `lbl-inspect` above).
 - `--sclk PATH` (repeatable) / `--metakernel PATH` — furnish kernels and add
   an `et` column via `spicefuncs.spectrum_et()`, which applies the
   millisecond→microsecond SCLK rule correctly (the trap documented in the
@@ -183,6 +198,51 @@ archive convention); and an all-columns extract of a VIRS CDR will fail at
 the parquet write, because the spectrum vector column `IOF_SPECTRUM_DATA`
 arrives as a byte-swapped object array that pyarrow rejects — select scalar
 columns with `--columns` instead.
+
+## `msgmascsgeo compute`
+
+Batch geometry (ADR-011): one geometry row per input timestamp. `--times`
+accepts csv/parquet/txt or a MASCS `.lbl` directly — the `time-extract`
+output feeds in unchanged, and a `.lbl` input converts its
+`SPECTRUM_MET`/`SPECTRUM_SUBSECONDS` through the loaded SCLK. The output
+format follows its extension among csv/parquet/json/geojson; requested field
+groups map to the minimal SPICE primitive set (ADR-003), and a per-row miss
+becomes `hit=False` with nulls, never an abort. A JSON manifest with every
+parameter including defaults lands beside the output;
+`--manifest replay` prints the ready-to-run argv.
+
+```bash
+# the time-extract output, geometry for all field groups
+msgmascsgeo compute --times times.parquet \
+    --metakernel /path/to/msgr_2013_v06.tm \
+    --output geometry.parquet
+
+# a MASCS label directly, DSK terrain from an explicit file
+msgmascsgeo compute --times virsvd_orb_11224_214005.lbl \
+    --label-dir /path/to/messmas_2001/label \
+    --metakernel /path/to/mk_with_dsk.tm \
+    --output geometry.geojson --fields geometry --fields local_time
+```
+
+- `--times FILE` — csv/parquet/txt of timestamps, or a MASCS `.lbl`; needs
+  an `et` column or `SPECTRUM_MET`/`SPECTRUM_SUBSECONDS`.
+- `--label-dir DIR` — when `--times` is a `.lbl`: extra directory to search
+  for its `^STRUCTURE` `.fmt` file, tried before the label's own directory.
+- `--metakernel PATH` — required; the pool furnishing the run.
+- `--dsk PATH` — ESA terrain model `.bds` to add (writes a derived
+  metakernel; never modifies the source).
+- `--output FILE` — destination; csv/parquet/json/geojson by extension.
+- `--fields FIELD` (repeatable) — field groups to compute; the default is
+  all of them. Fewer fields, fewer primitives — a compute-cost knob.
+- `--surface dsk|ellipsoid` — surface model; `ellipsoid` warns on analysis
+  runs (the constraint is DTM-corrected geometry, per `00_CONSTRAINTS.md`)
+  and `--purpose reproduction` exempts reproduction runs from the warning.
+- `--executor serial|process|dask`, `--chunk-size N|auto` — execution
+  backend and chunking (ADR-005); chunks are deterministic, independent of
+  worker count.
+- `--fail-fast` — abort on the first chunk error instead of collecting.
+- `--manifest PATH` / `--replay` — manifest location; `--replay` prints the
+  argv a manifest records and exits.
 
 ## Environment
 
