@@ -2,7 +2,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.9.38">
+<meta name="generator" content="quarto-1.11.9">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
@@ -12,10 +12,13 @@
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
 */
-code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: min(4vw, 1.5em);}
-div.column{flex: auto; overflow-x: auto;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
 div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
 ul.task-list{list-style: none;}
 ul.task-list li input[type="checkbox"] {
@@ -71,16 +74,17 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="./images/favicon.ico" rel="icon">
 <script src="site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
 <script src="site_libs/quarto-html/popper.min.js"></script>
 <script src="site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="site_libs/quarto-html/anchor.min.js"></script>
 <link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-0a6b7249c26820e032cb0bd839ff02b1.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-a424e267be6d09ff41dc3021fa99ad50.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="site_libs/bootstrap/bootstrap-dark-a99aa147036cf08c459dca862cdea91f.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="site_libs/bootstrap/bootstrap-adc0c144e69b66e8aedac4af4a82cfaf.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-ad80a589dae9c66f37ac7d3fb5f4becf.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -120,7 +124,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <meta name="twitter:card" content="summary_large_image">
 </head>
 
-<body class="nav-sidebar floating nav-fixed quarto-dark"><script id="quarto-html-before-body" type="application/javascript">
+<body class="nav-sidebar floating nav-fixed quarto-dark"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
     const toggleBodyColorMode = (bsSheetEl) => {
       const mode = bsSheetEl.getAttribute("data-mode");
       const bodyEl = window.document.querySelector("body");
@@ -143,6 +147,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       for (let i=0; i < toggles.length; i++) {
         const toggle = toggles[i];
         if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
           if (alternate) {
             toggle.classList.add("alternate");
           } else {
@@ -172,13 +177,19 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       manageTransitions('#quarto-margin-sidebar .nav-link', true);
       // Switch the toggles
       setColorSchemeToggle(alternate)
-      // Hack to workaround the fact that safari doesn't
-      // properly recolor the scrollbar when toggling (#1455)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
       if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
         manageTransitions("body", false);
-        window.scrollTo(0, 1);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
         setTimeout(() => {
-          window.scrollTo(0, 0);
+          window.scrollTo(0, scrollY);
           manageTransitions("body", true);
         }, 40);
       }
@@ -270,6 +281,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       // Read the current dark / light value
       let toAlternate = !hasAlternateSentinel();
       toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
       setStyleSentinel(toAlternate);
       toggleGiscusIfUsed(toAlternate, darkModeDefault);
       window.dispatchEvent(new Event('resize'));
@@ -284,7 +296,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <div id="quarto-search-results"></div>
   <header id="quarto-header" class="headroom fixed-top">
-    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
     <a href="./index.html" class="navbar-brand navbar-brand-logo">
@@ -295,8 +307,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <span class="navbar-title">msgmascsgeo</span>
     </a>
   </div>
-            <div id="quarto-search" class="" title="Search"></div>
-          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
   <span class="navbar-toggler-icon"></span>
 </button>
           <div class="collapse navbar-collapse" id="navbarCollapse">
@@ -316,17 +327,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
-  <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode"><i class="bi"></i></a>
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode" aria-label="Toggle dark mode"><i class="bi"></i></button>
 </div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
-  <nav class="quarto-secondary-nav">
+  <nav class="quarto-secondary-nav" aria-label="Toolbar">
     <div class="container-fluid d-flex">
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./cli.html">Command-line interface</a></li></ol></nav>
-        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./cli.html">Command-line interface</a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
     </div>
   </nav>
@@ -334,7 +346,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <!-- content -->
 <div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-full page-navbar">
 <!-- sidebar -->
-  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Section">
     <div class="sidebar-menu-container"> 
     <ul class="list-unstyled mt-1">
         <li class="sidebar-item">
@@ -355,7 +367,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
     <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-        <nav id="TOC" role="doc-toc" class="toc-active">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
     <h2 id="toc-title">On this page</h2>
    
   <ul>
@@ -363,12 +375,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#msgmascsgeo-show-defaults" id="toc-msgmascsgeo-show-defaults" class="nav-link" data-scroll-target="#msgmascsgeo-show-defaults"><code>msgmascsgeo show-defaults</code></a></li>
   <li><a href="#msgmascsgeo-lbl-inspect" id="toc-msgmascsgeo-lbl-inspect" class="nav-link" data-scroll-target="#msgmascsgeo-lbl-inspect"><code>msgmascsgeo lbl-inspect</code></a></li>
   <li><a href="#msgmascsgeo-time-extract" id="toc-msgmascsgeo-time-extract" class="nav-link" data-scroll-target="#msgmascsgeo-time-extract"><code>msgmascsgeo time-extract</code></a></li>
+  <li><a href="#msgmascsgeo-compute" id="toc-msgmascsgeo-compute" class="nav-link" data-scroll-target="#msgmascsgeo-compute"><code>msgmascsgeo compute</code></a></li>
   <li><a href="#environment" id="toc-environment" class="nav-link" data-scroll-target="#environment">Environment</a></li>
   </ul>
 <div class="toc-actions"><ul><li><a href="https://github.com/mariodamore/MESSENGER-MASCS-VIRS-geometry-calculator/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></nav>
     </div>
 <!-- main -->
-<main class="content column-body" id="quarto-document-content">
+<main class="content column-body" id="quarto-document-content" tabindex="-1">
 
 
 <header id="title-block-header" class="quarto-title-block default">
@@ -394,9 +407,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <pre><code>msgmascsgeo fetch-kernels   # resolve + download the kernel set (ADR-008)
 msgmascsgeo show-defaults   # print the computed geometry defaults
 msgmascsgeo lbl-inspect     # schema / sample of a PDS3 label (ADR-012)
-msgmascsgeo time-extract    # walk a tree of .lbl → times table (ADR-012)</code></pre>
+msgmascsgeo time-extract    # walk a tree of .lbl → times table (ADR-012)
+msgmascsgeo compute         # times file + metakernel → geometry rows (ADR-011)</code></pre>
 <p>The pipeline the verbs implement:</p>
-<pre><code>fetch-kernels → [lbl-inspect] → time-extract → compute (ADR-011, pending)
+<pre><code>fetch-kernels → [lbl-inspect] → time-extract → compute (ADR-011)
    kernels        explore          times file     geometry</code></pre>
 <p><code>lbl-inspect</code> and <code>time-extract</code> are <strong>kernel-free by default</strong>: they read only the PDS labels, so they run on any machine without SPICE data. Only asking for an <code>et</code> column pulls in kernels.</p>
 <section id="msgmascsgeo-fetch-kernels" class="level2">
@@ -413,8 +427,8 @@ msgmascsgeo time-extract    # walk a tree of .lbl → times table (ADR-012)</cod
 <span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="ex">msgmascsgeo</span> fetch-kernels <span class="at">--dry-run</span> <span class="at">--json</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Key options:</p>
 <ul>
-<li><code>--metakernel PATH</code> — the source metakernel (default: the repo’s bundled <code>msgr_2011_v10_110812_110812.tm</code>).</li>
-<li><code>--kernels-dir PATH</code> — use this kernel tree instead of the metakernel’s own <code>PATH_VALUES</code>; an existing tree is reused, never re-downloaded.</li>
+<li><code>--metakernel PATH</code> — the source metakernel. Defaults to the repo’s bundled <code>msgr_2011_v10_110812_110812.tm</code>, resolved against the package’s own location — the default works from any working directory. Since year-split mission metakernels (e.g.&nbsp;<code>msgr_2013_v06.tm</code>) must be passed explicitly anyway, the default matters mostly for the bundled-subset workflow.</li>
+<li><code>--kernels-dir PATH</code> — use this kernel tree instead of the metakernel’s own <code>PATH_VALUES</code>; an existing tree is reused, never re-downloaded. Its default (the repo’s <code>data/raw/spice_kernels/NASA/messsp_1000/data</code>) is likewise anchored to the package location, not the working directory.</li>
 <li><code>--dsk PATH</code> — the exact DSK terrain model file. It replaces any DSK the metakernel already lists and is the <strong>only</strong> option that produces a modified derived metakernel.</li>
 <li><code>--only GLOB</code> (repeatable) — restrict to matching entries, e.g.&nbsp;<code>lsk/*</code>, <code>*.tls</code>; useful for a cheap partial setup.</li>
 <li><code>--no-download</code> — never download; fail loudly if something selected is missing. <code>--force</code> — re-download even when the local file exists.</li>
@@ -453,6 +467,7 @@ fov_steps              120                 notebooks/SPICE_MASCS.py (steps = 12*
 <span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="ex">msgmascsgeo</span> lbl-inspect <span class="pp">*</span>.lbl <span class="at">--format</span> csv</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
 <li><code>labels...</code> — one or more label files; each gets its own report block.</li>
+<li><code>--label-dir DIR</code> — extra directory to search for the labels’ <code>^STRUCTURE</code> <code>.fmt</code> files, tried <strong>before</strong> the label’s own directory. For archives that store format definitions centrally — the recovered DDR tree keeps them in <code>messmas_2001/label/</code>, far from the read-only per-granule directories; the same directory serves every label, so no per-directory <code>label/</code> symlink tree is needed.</li>
 <li><code>--columns NAME</code> (repeatable, case-insensitive) — restrict the report; an unknown name aborts with the list of what the label actually offers.</li>
 <li><code>--sample N</code> — print the first N records after the schema.</li>
 <li><code>--format table|json|csv</code> — <code>table</code> is for humans; <code>json</code> emits a list of per-label records (<code>label</code>, <code>data_file</code>, <code>record_bytes</code>, <code>rows</code>, <code>columns</code>, optional <code>sample</code>); <code>csv</code> flattens the schema to one row per column.</li>
@@ -475,11 +490,38 @@ fov_steps              120                 notebooks/SPICE_MASCS.py (steps = 12*
 <li><code>--output FILE</code> — destination, <strong>required</strong>; <code>.parquet</code> (recommended) or <code>.csv</code> by extension, nothing else.</li>
 <li><code>--columns NAME</code> (repeatable) — product columns carried through, e.g. <code>INT_TIME</code>, <code>SPECTRUM_UTC_TIME</code>. Matched case-insensitively; an unknown name aborts naming the available ones.</li>
 <li><code>--glob PATTERN</code> — label pattern under <code>--root</code> (default <code>*.lbl</code>).</li>
+<li><code>--label-dir DIR</code> — extra directory to search for the labels’ <code>^STRUCTURE</code> <code>.fmt</code> files, tried before the label’s own directory; for archives that store format definitions centrally (see <code>lbl-inspect</code> above).</li>
 <li><code>--sclk PATH</code> (repeatable) / <code>--metakernel PATH</code> — furnish kernels and add an <code>et</code> column via <code>spicefuncs.spectrum_et()</code>, which applies the millisecond→microsecond SCLK rule correctly (the trap documented in the notebook’s §5). <code>--sclk</code> needs the SCLK <strong>and</strong> an LSK; <code>--metakernel</code> implies the whole pool.</li>
 <li><code>--manifest PATH</code> — where to write the JSON manifest (default: beside the output, timestamped, never overwritten).</li>
 </ul>
 <p>Output columns: <code>source_file</code> (path relative to <code>--root</code>), <code>row</code> (index within the label), the requested columns, and <code>et</code> when kernels were given. Files are visited in sorted path order and rows in record order, so the output is deterministic. A broken label aborts the whole run loudly — no partial output — because a label that cannot be parsed means the tree or the download is suspect.</p>
 <p>Two caveats: the <code>et</code> column is computed with SCLK partition 1 (the MESSENGER archive convention); and an all-columns extract of a VIRS CDR will fail at the parquet write, because the spectrum vector column <code>IOF_SPECTRUM_DATA</code> arrives as a byte-swapped object array that pyarrow rejects — select scalar columns with <code>--columns</code> instead.</p>
+</section>
+<section id="msgmascsgeo-compute" class="level2">
+<h2 class="anchored" data-anchor-id="msgmascsgeo-compute"><code>msgmascsgeo compute</code></h2>
+<p>Batch geometry (ADR-011): one geometry row per input timestamp. <code>--times</code> accepts csv/parquet/txt or a MASCS <code>.lbl</code> directly — the <code>time-extract</code> output feeds in unchanged, and a <code>.lbl</code> input converts its <code>SPECTRUM_MET</code>/<code>SPECTRUM_SUBSECONDS</code> through the loaded SCLK. The output format follows its extension among csv/parquet/json/geojson; requested field groups map to the minimal SPICE primitive set (ADR-003), and a per-row miss becomes <code>hit=False</code> with nulls, never an abort. A JSON manifest with every parameter including defaults lands beside the output; <code>--manifest replay</code> prints the ready-to-run argv.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># the time-extract output, geometry for all field groups</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="ex">msgmascsgeo</span> compute <span class="at">--times</span> times.parquet <span class="dt">\</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">--metakernel</span> /path/to/msgr_2013_v06.tm <span class="dt">\</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">--output</span> geometry.parquet</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="co"># a MASCS label directly, DSK terrain from an explicit file</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="ex">msgmascsgeo</span> compute <span class="at">--times</span> virsvd_orb_11224_214005.lbl <span class="dt">\</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">--label-dir</span> /path/to/messmas_2001/label <span class="dt">\</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">--metakernel</span> /path/to/mk_with_dsk.tm <span class="dt">\</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">--output</span> geometry.geojson <span class="at">--fields</span> geometry <span class="at">--fields</span> local_time</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li><code>--times FILE</code> — csv/parquet/txt of timestamps, or a MASCS <code>.lbl</code>; needs an <code>et</code> column or <code>SPECTRUM_MET</code>/<code>SPECTRUM_SUBSECONDS</code>.</li>
+<li><code>--label-dir DIR</code> — when <code>--times</code> is a <code>.lbl</code>: extra directory to search for its <code>^STRUCTURE</code> <code>.fmt</code> file, tried before the label’s own directory.</li>
+<li><code>--metakernel PATH</code> — required; the pool furnishing the run.</li>
+<li><code>--dsk PATH</code> — ESA terrain model <code>.bds</code> to add (writes a derived metakernel; never modifies the source).</li>
+<li><code>--output FILE</code> — destination; csv/parquet/json/geojson by extension.</li>
+<li><code>--fields FIELD</code> (repeatable) — field groups to compute; the default is all of them. Fewer fields, fewer primitives — a compute-cost knob.</li>
+<li><code>--surface dsk|ellipsoid</code> — surface model; <code>ellipsoid</code> warns on analysis runs (the constraint is DTM-corrected geometry, per <code>00_CONSTRAINTS.md</code>) and <code>--purpose reproduction</code> exempts reproduction runs from the warning.</li>
+<li><code>--executor serial|process|dask</code>, <code>--chunk-size N|auto</code> — execution backend and chunking (ADR-005); chunks are deterministic, independent of worker count.</li>
+<li><code>--fail-fast</code> — abort on the first chunk error instead of collecting.</li>
+<li><code>--manifest PATH</code> / <code>--replay</code> — manifest location; <code>--replay</code> prints the argv a manifest records and exits.</li>
+</ul>
 </section>
 <section id="environment" class="level2">
 <h2 class="anchored" data-anchor-id="environment">Environment</h2>
@@ -493,15 +535,50 @@ fov_steps              120                 notebooks/SPICE_MASCS.py (steps = 12*
   window.document.addEventListener("DOMContentLoaded", function (event) {
     // Ensure there is a toggle, if there isn't float one in the top right
     if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
-      const a = window.document.createElement('a');
-      a.classList.add('top-right');
-      a.classList.add('quarto-color-scheme-toggle');
-      a.href = "";
-      a.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "Toggle dark mode");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
       const i = window.document.createElement("i");
       i.classList.add('bi');
-      a.appendChild(i);
-      window.document.body.appendChild(a);
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "Toggle dark mode");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
     }
     setColorSchemeToggle(hasAlternateSentinel())
     const icon = "";
@@ -580,7 +657,8 @@ fov_steps              120                 notebooks/SPICE_MASCS.py (steps = 12*
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }
       // Inspect non-navigation links and adorn them if external
-     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
       for (var i=0; i<links.length; i++) {
         const link = links[i];
         if (!isInternal(link.href)) {
@@ -589,8 +667,69 @@ fov_steps              120                 notebooks/SPICE_MASCS.py (steps = 12*
           if (link.dataset.originalHref !== undefined) {
             link.href = link.dataset.originalHref;
           }
+          if (!link.classList.contains('no-external-icon')) {
+          }
         }
       }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
     function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
       const config = {
         allowHTML: true,
@@ -604,6 +743,7 @@ fov_steps              120                 notebooks/SPICE_MASCS.py (steps = 12*
         interactiveBorder: 10,
         theme: 'quarto',
         placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
       };
       if (contentFn) {
         config.content = contentFn;
@@ -766,44 +906,54 @@ fov_steps              120                 notebooks/SPICE_MASCS.py (steps = 12*
           const lineIds = lines.map((line) => {
             return targetCell + "-" + line;
           })
-          let top = null;
-          let height = null;
-          let parent = null;
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
           if (lineIds.length > 0) {
-              //compute the position of the single el (top and bottom and make a div)
-              const el = window.document.getElementById(lineIds[0]);
-              top = el.offsetTop;
-              height = el.offsetHeight;
-              parent = el.parentElement.parentElement;
-            if (lineIds.length > 1) {
-              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
-              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
-              height = bottom - top;
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
             }
-            if (top !== null && height !== null && parent !== null) {
-              // cook up a div (if necessary) and position it 
-              let div = window.document.getElementById("code-annotation-line-highlight");
-              if (div === null) {
-                div = window.document.createElement("div");
-                div.setAttribute("id", "code-annotation-line-highlight");
-                div.style.position = 'absolute';
-                parent.appendChild(div);
-              }
-              div.style.top = top - 2 + "px";
-              div.style.height = height + 4 + "px";
-              div.style.left = 0;
-              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
-              if (gutterDiv === null) {
-                gutterDiv = window.document.createElement("div");
-                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
-                gutterDiv.style.position = 'absolute';
-                const codeCell = window.document.getElementById(targetCell);
-                const gutter = codeCell.querySelector('.code-annotation-gutter');
-                gutter.appendChild(gutterDiv);
-              }
-              gutterDiv.style.top = top - 2 + "px";
-              gutterDiv.style.height = height + 4 + "px";
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
             }
+            placeBand(gutterDiv, el, lastEl);
             selectedAnnoteEl = annoteEl;
           }
         };
@@ -901,6 +1051,9 @@ fov_steps              120                 notebooks/SPICE_MASCS.py (steps = 12*
       }
     }
   });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
   </script>
 </div> <!-- /content -->
 
