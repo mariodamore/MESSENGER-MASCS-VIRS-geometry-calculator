@@ -27,13 +27,13 @@ requirements: test_environment
 	$(PYTHON_INTERPRETER) -m pip install -U pip setuptools wheel
 	$(PYTHON_INTERPRETER) -m pip install -r requirements.txt
 
-## install the package from setup.py via setuptools 
-install_package :
-	pip install .
+## Install the msgmascsgeo package into the current environment (pip install .)
+install_package:
+	$(PYTHON_INTERPRETER) -m pip install .
 
-## install the package from setup.py as editable
-install_develop : 
-	pip install --editable .
+## Install msgmascsgeo as editable, for working on the package itself
+install_develop:
+	$(PYTHON_INTERPRETER) -m pip install --editable .
 
 ## Delete all compiled Python files
 clean:
