@@ -11,10 +11,17 @@
 - [ ] FOV reproduction: FOUND (2026-12-04):
       centre = bore(t0 + INT_TIME/2), t0 from the CORRECTED SCLK time base (ms→µs rule);
       model hits all five delivered points to 0.149 km median on the bundled granule.
-      Validated cross-epoch on nadir granules. Off-nadir ob2/ob3 granules miss by
-      thousands of km: the MASCS pivot-platform attitude is in NO mission CK — that
-      kernel set must be found first. See `.ai/UPDATE-FOV-REPRODUCTION.md` findings
-      4 and 6; details archived in `.ai/archive/2026-12-06-project-page.md`.
+      Validated cross-epoch on nadir granules. UPDATE 2026-12-08: the "missing attitude
+      kernel" diagnosis was WRONG. ob2 (2013-02) reproduces with plain bus CKs
+      (msgr_1302/1303) once the ET uses SCLK partition 2 (`scs2e(-236, '2/...')`,
+      labels carry `SPACECRAFT_CLOCK_START_COUNT = "2/..."`): 314/314 boresight
+      intercepts, deltas ~0.02–0.1 deg (1–4 km), same order as the 2011 reference.
+      The old thousands-of-km miss was a partition-1 ET bug (2004-era epochs), not a
+      missing CK. ob3 (2014-03): kernels fine, all rows intercept, but the DELIVERED
+      geometry sits a rigid ~17 deg off the model (nadir AND boresight, no time shift
+      reconciles it) — a producer-side issue in that DDR product, not ours. See
+      `.ai/UPDATE-FOV-REPRODUCTION.md` findings 4 and 6; details archived in
+      `.ai/archive/2026-12-06-project-page.md`.
 - [x] Project page (2026-12-05, DONE): `make page` publishes `notebooks/SPICE_MASCS.ipynb`
       as `docs/index.html` (ADR-009). Both runs executed on the cluster volume; the figures
       draw on committed MDIS basemap cutouts and carry the swept-iFOV overlay. Details:
@@ -40,10 +47,10 @@
 - [ ] Enable GitHub Pages (Settings → Pages → deploy from branch → `/docs`).
 - [ ] Push `main` (everything through 2026-12-08 is local: fixes, golden fixture,
       executed notebook, rebuilt page with the section-7 figure, approved ADRs).
-- [x] Both notebooks execute clean (2026-12-06/07); test suite 90 tests;
+- [x] Both notebooks execute clean (2026-12-06/07); test suite 95 tests;
       golden fixture `tests/golden/golden_orb_11224.json` + `tests/test_golden.py`
       (regenerate with `MSGMASCSGEO_REGENERATE_GOLDEN=1`); ADR-003 field registry;
-      ADR-004 `read_pds()`.
+      ADR-004 `read_pds()`; ob2/ob3 partition-2 fixtures `tests/test_fixture_ob2_ob3.py`.
 - [ ] Confirm the Current Phase target date in `02_ROADMAP.md`, still `(inferred — confirm)`.
 - [ ] Confirm or correct the inferred Required Technologies in `00_CONSTRAINTS.md`.
 
@@ -59,13 +66,14 @@
   `QUARTO_SHARE_PATH=<env>/share/quarto` in this conda, see the NOW gotcha).
 - Trap (2026-12-06): the loader is in each notebook's setup cell, not in `msgmascsgeo` —
   the library keeps taking paths at runtime; do not move the loading there.
-- Blocker (re-verified 2026-12-04 with a position test, not just corner order): off-nadir
-  ob2/ob3 granules cannot be reproduced — the delivered geometry is thousands of km from
-  anything the bus-fixed MASCS frame can produce, while parked-platform ob4 (2014)
-  reproduces to 0.58–0.63 km with the same recipe. The ob2 LBL lists only standard bus
-  CKs; a MASCS pivot-attitude kernel from outside `messsp_1000` is required. See
-  `.ai/UPDATE-FOV-REPRODUCTION.md` next-step 5 and
-  `.ai/archive/2026-12-04-sign-test-scripts/ob2_position_check.py`. — Impact: high
+- RESOLVED (2026-12-08, supersedes the 2026-12-04 blocker): ob2/ob3 "thousands of km"
+  misses were the partition-1 SCLK ET bug; no MASCS pivot-attitude kernel was ever
+  missing (verified: the whole `messsp_1000` archive carries only bus, panel and MDIS
+  pivot frames). ob2 now reproduces to ~0.1 deg with bus CKs + partition 2; ob3's
+  residual ~17 deg offset is in the DELIVERED product (rigid, both nadir and boresight,
+  no dt reconciles it) — flagged to the data provider. Regression fixtures:
+  `tests/test_fixture_ob2_ob3.py` on the new `messmas_2001` excerpt (ob2 + ob3
+  granules, 4.0 MB) under `data/raw/test`. — Impact: resolved
 - Trap: the fiona/ogr PDS reader **silently drops** the trailing wide columns
   (`TARGET_LATITUDE_SET`, `TARGET_LONGITUDE_SET`) on the recovered `messmas_2001`
   granules — reads return 23 columns with no error. — Impact: high
@@ -95,26 +103,15 @@
   `'1/MET.{ms*1000:06d}'`; writing `MET + ms/1000` after the decimal point silently
   truncates the tag to <= 1 ms. This units bug caused the phantom "half-sweep
   translation" and the 4-row sawtooth in the FOV reproduction. — Impact: high
-- Trap: SPICE truncates a `KERNELS_TO_LOAD` path at about 80 characters in a text metakernel,
-  far below the documented 255, and this repo's kernel paths are 159. `msgmascsgeo/kernels.py`
-  enforces `SPICE_PATH_LIMIT = 80` by creating a short symlink; anything else that writes a
-  metakernel must do the same or fail confusingly (`SpiceNOSUCHFILE` naming a cut-off path).
-  Measured on CSPICE N0067 / spiceypy 8.0.2. — Impact: medium
 - Bug (fixed: the pre-0.2.0 the row-shape function was removed by ADR-003/ADR-007; details
   in the archive): its KeyError path raised `NameError`; its column list carried
   `'tarang '` with a trailing space so the angular-diameter statistics were silently
   absent. — Impact: medium (historical)
-- Debt: no automated tests. `test_environment.py` only checks the Python major version, so the
-  sole check on the science output is running the notebook by hand. ADR-002 addresses this.
-  (First Tier-1 suite exists: `tests/test_pds_reader.py`, 15 tests, ADR-012.)
-  — Impact: high
 - Debt: `requirements.txt` lists `osgeo` (a conda-forge GDAL artifact, not a PyPI name) and
   `msgmascsgeo` itself, so `pip install -r requirements.txt` cannot succeed. The working
   environment is the conda env `datascience` (spiceypy 8.0.2, dask + distributed, duckdb,
   geopandas, fiona, planetary_coverage 1.2.1). Addressed by ADR-007. — Impact: medium
-- Debt (closed): the ADR-007 grep check was extended to all 13 call sites and the
-  removal commit landed; `sis_footprint()` now drives the ADR-003 registry. — Impact: none
 - Debt: the docs render needs quarto + quartodoc, and quartodoc required a pydantic
   upgrade (2.8.2 → 2.12.5) in the `datascience` env to import at all. — Impact: low
 
-_Last updated: 2026-12-08 @ da2c700_
+_Last updated: 2026-12-08 @ 4054ad8_
