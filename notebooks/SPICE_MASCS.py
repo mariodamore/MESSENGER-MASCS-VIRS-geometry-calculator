@@ -48,6 +48,36 @@
 # (166 m/px), cut to the windows this example needs by `scripts/cut_basemap.py`.
 
 # %% [markdown]
+# ## Install
+#
+# The `msgmascsgeo` package must be installed in the environment that runs this notebook:
+#
+# ```
+# make install_package        # pip install .
+# ```
+#
+# or, when working on the package itself:
+#
+# ```
+# make install_develop        # pip install --editable .
+# ```
+#
+# Both install from the repository root (pyproject.toml); `pip install msgmascsgeo`
+# from PyPI is not offered.
+
+# %% [markdown]
+# ::: {.callout-warning}
+#
+# ## Platform note
+#
+# This notebook is developed and tested on **Linux**. It relies on POSIX paths and
+# symlinks (the short symlink for the SPICE kernel tree, `/tmp` links for long DSK
+# paths). It has **never been tested on Windows** and should not be expected to work
+# there without changes; it should work on **macOS**, but that is untested too.
+#
+# :::
+
+# %% [markdown]
 # ## 1. Setup
 
 # %%
