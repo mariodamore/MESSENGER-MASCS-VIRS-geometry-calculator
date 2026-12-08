@@ -54,8 +54,14 @@ def sis_footprint(et_start, int_time_s, boresight,
 
     The long axis carries the swept extent (|boresight displacement| + iFOV
     width); the footprint is drawn symmetric about the midpoint. Valid for
-    parked-platform (nadir) observations: the FK fixes MSGR_MASCS_VIRS to the
-    spacecraft bus and no mission CK carries the MASCS pivot-platform attitude.
+    parked-platform (nadir) observations. The FK fixes MSGR_MASCS_VIRS to the
+    spacecraft bus; no mission CK carries a MASCS pivot-platform attitude, but
+    that costs nothing: off-nadir ob2 (2013) granules reproduce from the plain
+    bus CKs to ~0.1 deg once the SCLK is decoded in partition 2 (the labels
+    say ``SPACECRAFT_CLOCK_START_COUNT = "2/..."`` — an earlier "missing
+    attitude kernel" diagnosis was a partition-1 ET bug, 2026-12-08). For ob3
+    (2014) the kernels resolve every row, but the delivered geometry in that
+    DDR product is itself offset by a rigid ~17 deg; flagged to the provider.
 
     Parameters
     ----------

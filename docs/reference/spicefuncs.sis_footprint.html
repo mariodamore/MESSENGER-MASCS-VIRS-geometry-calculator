@@ -410,7 +410,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li>c2 (downrange/trailing) = boresight at <code>t0</code>;</li>
 <li>c3/c4 (port/starboard) = centre +/- half the instantaneous iFOV width, perpendicular to the sweep; port is left of the ground-track velocity.</li>
 </ul>
-<p>The long axis carries the swept extent (|boresight displacement| + iFOV width); the footprint is drawn symmetric about the midpoint. Valid for parked-platform (nadir) observations: the FK fixes MSGR_MASCS_VIRS to the spacecraft bus and no mission CK carries the MASCS pivot-platform attitude.</p>
+<p>The long axis carries the swept extent (|boresight displacement| + iFOV width); the footprint is drawn symmetric about the midpoint. Valid for parked-platform (nadir) observations. The FK fixes MSGR_MASCS_VIRS to the spacecraft bus; no mission CK carries a MASCS pivot-platform attitude, but that costs nothing: off-nadir ob2 (2013) granules reproduce from the plain bus CKs to ~0.1 deg once the SCLK is decoded in partition 2 (the labels say <code>SPACECRAFT_CLOCK_START_COUNT = "2/..."</code> — an earlier “missing attitude kernel” diagnosis was a partition-1 ET bug, 2026-12-08). For ob3 (2014) the kernels resolve every row, but the delivered geometry in that DDR product is itself offset by a rigid ~17 deg; flagged to the provider.</p>
 <section id="parameters" class="level2 doc-section doc-section-parameters">
 <h2 class="doc-section doc-section-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <table class="caption-top table">
