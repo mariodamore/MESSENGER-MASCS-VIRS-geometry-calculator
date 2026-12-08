@@ -21,9 +21,11 @@ from .pds import read_label
 __all__ = ['read_times', 'write_output', 'split_antimeridian']
 
 
-def read_times(path: Path) -> pd.DataFrame:
+def read_times(path: Path, label_dir: Path | None = None) -> pd.DataFrame:
     """Timestamps as a DataFrame with an ``et`` column (or the MASCS columns
-    ``compute`` can convert with the loaded SCLK)."""
+    ``compute`` can convert with the loaded SCLK). ``label_dir`` names an
+    extra search root for the label's ^STRUCTURE file, for archives that
+    store .fmt files centrally."""
     path = Path(path)
     suffix = path.suffix.lower()
     if suffix == '.parquet':
@@ -31,17 +33,17 @@ def read_times(path: Path) -> pd.DataFrame:
     if suffix == '.csv':
         return pd.read_csv(path)
     if suffix == '.lbl':
-        return _times_from_lbl(path)
+        return _times_from_lbl(path, label_dir)
     if suffix in ('.txt', '.dat'):
         return _times_from_txt(path)
     raise ValueError(f'unsupported times format {suffix!r} for {path.name}; '
                      'use csv, parquet, txt or a MASCS .lbl')
 
 
-def _times_from_lbl(path: Path) -> pd.DataFrame:
+def _times_from_lbl(path: Path, label_dir: Path | None = None) -> pd.DataFrame:
     """One row per spectrum of a MASCS product: ET needs the loaded SCLK, so
     this path requires the pool to be furnished already."""
-    label = read_label(path)
+    label = read_label(path, label_dir)
     records = [r for r in
                __import__('msgmascsgeo.pds', fromlist=['iter_records'])
                .iter_records(label, ['SPECTRUM_MET', 'SPECTRUM_SUBSECONDS'])]

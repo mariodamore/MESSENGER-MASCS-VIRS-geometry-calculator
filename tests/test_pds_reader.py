@@ -140,6 +140,49 @@ def test_missing_structure_file(tmp_path):
         read_label(lbl_path)
 
 
+def test_structure_in_central_label_dir(tmp_path):
+    """The recovered DDR layout: .fmt files live centrally, labels elsewhere."""
+    lbl_path = _make_product(tmp_path / "products")
+    (tmp_path / "products" / "VIRSVD.FMT").unlink()
+    central = tmp_path / "central_fmt"
+    central.mkdir()
+    (central / "VIRSVD.FMT").write_text(FMT)
+    label = read_label(lbl_path, central)
+    assert [c.name for c in label.columns] == [
+        "SPECTRUM_MET", "SPECTRUM_SUBSECONDS", "SPECTRUM_UTC_TIME"]
+
+
+def test_central_label_dir_found_without_exact_case(tmp_path):
+    """Case-insensitive match inside label_dir, as on the volume."""
+    lbl_path = _make_product(tmp_path / "products")
+    (tmp_path / "products" / "VIRSVD.FMT").unlink()
+    central = tmp_path / "central_fmt"
+    central.mkdir()
+    (central / "virsvd.fmt").write_text(FMT)
+    label = read_label(lbl_path, central)
+    assert label.columns[0].name == "SPECTRUM_MET"
+
+
+def test_label_dir_error_message_names_it(tmp_path):
+    lbl_path = _make_product(tmp_path)
+    (tmp_path / "VIRSVD.FMT").unlink()
+    central = tmp_path / "central_fmt"
+    central.mkdir()
+    with pytest.raises(PdsFormatError, match="central_fmt"):
+        read_label(lbl_path, central)
+
+
+def test_label_dir_wins_when_both_have_the_file(tmp_path):
+    """Explicit --label-dir overrides the implicit beside-the-label lookup."""
+    lbl_path = _make_product(tmp_path)
+    central = tmp_path / "central_fmt"
+    central.mkdir()
+    (central / "VIRSVD.FMT").write_text(FMT.replace(
+        "NAME           = SPECTRUM_MET", "NAME           = ELSEWHERE_MET"))
+    label = read_label(lbl_path, central)
+    assert label.columns[0].name == "ELSEWHERE_MET"
+
+
 def test_truncated_data_file(tmp_path):
     lbl_path = _make_product(tmp_path, rows=3)
     lbl = read_label(lbl_path)
@@ -230,3 +273,24 @@ def test_time_extract_unknown_column_aborts(tmp_path, capsys):
     assert rc == 1
     assert "SPECTRUM_MET" in err
     assert not out.exists()  # no partial output
+
+
+def test_time_extract_central_label_dir(tmp_path, capsys):
+    """--label-dir replaces the shadow-tree workaround on the DDR tree."""
+    _make_product(tmp_path / "products", "one", rows=2)
+    (tmp_path / "products" / "VIRSVD.FMT").unlink()
+    central = tmp_path / "central_fmt"
+    central.mkdir()
+    (central / "VIRSND.FMT").write_text(FMT)
+    lbl_path = tmp_path / "products" / "one.lbl"
+    lbl_path.write_text(lbl_path.read_text().replace(
+        "VIRSVD.FMT", "VIRSND.FMT"))
+    out = tmp_path / "times.parquet"
+    rc, stdout, err = _run(capsys, "time-extract", "--root",
+                           str(tmp_path / "products"),
+                           "--output", str(out),
+                           "--label-dir", str(central),
+                           "--columns", "SPECTRUM_MET")
+    assert rc == 0, err
+    import pandas as pd
+    assert len(pd.read_parquet(out)) == 2

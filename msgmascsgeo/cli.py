@@ -150,6 +150,10 @@ def build_parser() -> argparse.ArgumentParser:
         "gdalinfo-style, to stdout. Kernel-free; writes no file.",
     )
     i.add_argument("labels", type=Path, nargs="+", help="label files to inspect")
+    i.add_argument("--label-dir", type=Path, default=None,
+                   help="extra directory to search for the labels' ^STRUCTURE "
+                   ".fmt files, tried before the label's own directory; for "
+                   "archives that store format definitions centrally")
     i.add_argument(
         "--columns", action="append", default=None, metavar="NAME",
         help="restrict the report to this column (repeatable; matched "
@@ -182,6 +186,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     t.add_argument("--glob", default="*.lbl",
                    help="label pattern under --root (default: %(default)s)")
+    t.add_argument("--label-dir", type=Path, default=None,
+                   help="extra directory to search for the labels' ^STRUCTURE "
+                   ".fmt files, tried before the label's own directory; for "
+                   "archives that store format definitions centrally")
     t.add_argument("--sclk", type=Path, action="append", default=None,
                    help="SCLK kernel for the et column; a leapseconds (LSK) "
                    "kernel is also needed, as always with SCLK->ET. Repeatable "
@@ -207,6 +215,10 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--times", type=Path, required=True,
                    help="csv/parquet/txt of timestamps, or a MASCS .lbl; "
                    "needs an et column or SPECTRUM_MET/SPECTRUM_SUBSECONDS")
+    c.add_argument("--label-dir", type=Path, default=None,
+                   help="when --times is a .lbl: extra directory to search for "
+                   "its ^STRUCTURE .fmt file, tried before the label's own "
+                   "directory")
     c.add_argument("--metakernel", type=Path, required=True,
                    help="metakernel furnishing the pool for this run")
     c.add_argument("--dsk", type=Path, default=None,
@@ -286,7 +298,7 @@ def cmd_lbl_inspect(args: argparse.Namespace) -> int:
     from .pds import PdsFormatError, read_label, iter_records
 
     try:
-        labels = [read_label(p) for p in args.labels]
+        labels = [read_label(p, args.label_dir) for p in args.labels]
     except (PdsFormatError, FileNotFoundError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
@@ -372,7 +384,7 @@ def cmd_compute(args: argparse.Namespace) -> int:
     t0 = _time.perf_counter()
 
     try:
-        times = read_times(args.times)
+        times = read_times(args.times, args.label_dir)
     except (ValueError, FileNotFoundError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
@@ -554,7 +566,7 @@ def cmd_time_extract(args: argparse.Namespace) -> int:
     per_file = {}
     for lbl_path in labels:
         try:
-            label = read_label(lbl_path)
+            label = read_label(lbl_path, args.label_dir)
             columns = _resolve_columns(label, args.columns)
             names = [c.name for c in columns]
             rows = list(iter_records(label, names))
@@ -588,6 +600,7 @@ def cmd_time_extract(args: argparse.Namespace) -> int:
 
     manifest.set("labels", {
         "root": str(args.root), "glob": args.glob,
+        "label_dir": str(args.label_dir) if args.label_dir else None,
         "files_matched": len(labels), "rows_total": len(table),
         "rows_per_file": per_file,
     })

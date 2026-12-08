@@ -17,7 +17,9 @@ parse then wants 5 243 418 bytes per 10 458-byte row).
 
 Labels reference their column structure through ``^STRUCTURE = "VIRSVD.FMT"``;
 the structure file is looked up beside the label and, failing that, in a
-``label/`` sibling directory (both layouts occur in the MASCS archive).
+``label/`` sibling directory (both layouts occur in the MASCS archive). An
+explicit ``label_dir`` argument covers layouts where the .fmt files live
+centrally, as in the recovered DDR tree.
 """
 
 from __future__ import annotations
@@ -149,15 +151,24 @@ def _parse_columns(text: str) -> list[Column]:
     return columns
 
 
-def _find_structure(lbl_path: Path, structure: str) -> Path:
+def _find_structure(lbl_path: Path, structure: str,
+                    label_dir: Path | None = None) -> Path:
     """"VIRSVD.FMT" beside the label, then in a label/ sibling directory.
 
     Matched case-insensitively: the MASCS labels reference upper-case names
     while the files on the volume are lower-case (both layouts occur).
+
+    ``label_dir``, when given, is searched first: a central directory holding
+    .fmt files for labels that sit far from their structure definitions.
     """
-    roots = (lbl_path.parent,
+    roots = [lbl_path.parent,
              lbl_path.parent / "label",
-             lbl_path.parent.parent / "label")
+             lbl_path.parent.parent / "label"]
+    if label_dir is not None:
+        # caller-supplied central .fmt directory, searched first: the recovered
+        # DDR tree stores its format definitions centrally on a read-only
+        # volume, where no label/ sibling exists.
+        roots.insert(0, Path(label_dir))
     for root in roots:
         candidate = root / structure
         if candidate.exists():
@@ -170,7 +181,8 @@ def _find_structure(lbl_path: Path, structure: str) -> Path:
                 return entry
     raise PdsFormatError(
         f"structure file {structure!r} not found beside {lbl_path} "
-        f"(nor in a label/ directory)"
+        f"(nor in a label/ directory"
+        + (f", nor in label-dir {label_dir})" if label_dir is not None else ")")
     )
 
 
@@ -197,11 +209,14 @@ def _validate(label: Label) -> None:
         end = c.start_byte + c.nbytes
 
 
-def read_label(lbl_path: str | Path) -> Label:
+def read_label(lbl_path: str | Path,
+               label_dir: str | Path | None = None) -> Label:
     """Parse a PDS3 label and its ^STRUCTURE file; validate the layout.
 
     The data file named by ^TABLE (or ^ARRAY etc.) is resolved relative to the
     label's directory but is not opened: reading records is `iter_records`.
+    ``label_dir`` is an optional extra search root for the ^STRUCTURE file,
+    consulted before the label's own directory (see ``_find_structure``).
     """
     lbl_path = Path(lbl_path)
     text = lbl_path.read_text(errors="replace")
@@ -228,7 +243,8 @@ def read_label(lbl_path: str | Path) -> Label:
     columns: list[Column] = []
     structure = kv.get("^STRUCTURE")
     if structure:
-        struct_path = _find_structure(lbl_path, str(structure).strip().strip('"'))
+        struct_path = _find_structure(lbl_path, str(structure).strip().strip('"'),
+                                      label_dir=Path(label_dir) if label_dir else None)
         struct_text = struct_path.read_text(errors="replace")
         columns = _parse_columns(struct_text)
         struct_kv = parse_odl(struct_text)
