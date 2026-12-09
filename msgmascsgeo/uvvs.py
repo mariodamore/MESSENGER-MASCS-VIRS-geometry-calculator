@@ -110,8 +110,11 @@ def _corner_vectors(frame: str):
     """The four slit-corner rays in ``frame``, SIS order c1..c4.
 
     Built from the IK RECTANGLE angles (not ``getfov``'s incidental corner
-    order): c1=+Y+X, c2=-Y+X, c3=-Y-X, c4=+Y-X, with X the IK reference
-    (dispersion) axis and Y the cross axis (UVVS CDR/DDR SIS sec. 6.3.1.2).
+    order), following the SIS convention c1=+Y+X, c2=-Y+X, c3=-Y-X, c4=+Y-X
+    (UVVS CDR/DDR SIS sec. 6.3.1.2): the X (dispersion / IK reference) sign
+    flips first, then Y. Verified against the delivered corners of the
+    bundled granule (assignment test, 2026-12-09) — the Y-first cycling that
+    getfov's own corner list implies maps c2<->c4.
     """
     ins = spiceypy.bodn2c(frame)
     shape, _, bsight, n, corners_ik = spiceypy.getfov(ins, 4)
@@ -123,7 +126,7 @@ def _corner_vectors(frame: str):
     ydir = np.cross(bsight, refv)
     tx = np.tan(np.radians(refang))
     ty = np.tan(np.radians(crossang))
-    signs = {'c1': (+1, +1), 'c2': (+1, -1), 'c3': (-1, -1), 'c4': (-1, +1)}
+    signs = {'c1': (+1, +1), 'c2': (-1, +1), 'c3': (-1, -1), 'c4': (+1, -1)}
     corners = {}
     for name, (sx, sy) in signs.items():
         d = bsight + sx * tx * refv + sy * ty * ydir

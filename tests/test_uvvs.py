@@ -59,8 +59,6 @@ def test_read_uvvs_surface_partition_from_label():
     from msgmascsgeo.uvvs import read_uvvs_surface
 
     assert sclk_partition(SCI_LBL) == 1
-    recs = read_uvvs_surface(SCI_LBL, LABEL_DIR)  # default et_func needs SCLK
-    # MIDBIN_TIME 221673231.412 is 2011-08-12T21:49:23 (label START_TIME)
     import spiceypy
     pytest.importorskip('spiceypy')
     if not (Path('/lro3/mess_damo/messsp_1000/data/sclk/messenger_2548.tsc').exists()
@@ -70,6 +68,7 @@ def test_read_uvvs_surface_partition_from_label():
     try:
         spiceypy.furnsh('/lro3/mess_damo/messsp_1000/data/lsk/naif0011.tls')
         spiceypy.furnsh('/lro3/mess_damo/messsp_1000/data/sclk/messenger_2548.tsc')
+        recs = read_uvvs_surface(SCI_LBL, LABEL_DIR)  # default et_func needs SCLK
         et = recs[0]['et']
         utc = spiceypy.et2utc(et, 'ISOC', 0)
         assert utc.startswith('2011-08-12T21:49:2')
