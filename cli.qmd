@@ -2,10 +2,10 @@
 title: "Command-line interface"
 ---
 
-The landing page of this site is the worked example,
-[recomputed observation geometry](index.html), rendered from
-`notebooks/SPICE_MASCS.ipynb` by `make page` (ADR-009, ADR-013). This site
-adds the internals: the [API reference](reference/index.qmd) documents the
+The [landing page](index.qmd) states the problem and shows the three commands that
+turn a granule into geometry; the [VIRS](virs.qmd) and [UVVS](uvvs.qmd) pages
+document the two channels and the footprint models behind them. This site adds
+the internals: the [API reference](reference/index.qmd) documents the
 `msgmascsgeo` package — SPICE geometry, kernel resolution, the PDS3 label
 reader and the run manifest — and this page documents the CLI verb by verb.
 Every command writes a JSON run manifest beside its artifact (ADR-008), so
@@ -98,11 +98,11 @@ msgmascsgeo show-defaults --format json
 The table form looks like:
 
 ```
-sensor                 'MSGR_MASCS_VIRS'                             notebooks/SPICE_MASCS.py
-target_frame           'IAU_MERCURY'                                 notebooks/SPICE_MASCS.py
-aberration_correction  'LT+S'              notebooks/SPICE_MASCS.py and msgmascsgeo/spicefuncs.py
-surface_method         'DSK/UNPRIORITIZED/SURFACES = "199"'          notebooks/SPICE_MASCS.py
-fov_steps              120                 notebooks/SPICE_MASCS.py (steps = 12*10)
+sensor                 'MSGR_MASCS_VIRS'                             notebooks/SPICE_MASCS_VIRS.py
+target_frame           'IAU_MERCURY'                                 notebooks/SPICE_MASCS_VIRS.py
+aberration_correction  'LT+S'              notebooks/SPICE_MASCS_VIRS.py and msgmascsgeo/spicefuncs.py
+surface_method         'DSK/UNPRIORITIZED/SURFACES = "199"'          notebooks/SPICE_MASCS_VIRS.py
+fov_steps              120                 notebooks/SPICE_MASCS_VIRS.py (steps = 12*10)
 ```
 
 Values marked *resolved at runtime* (`sensor_frame` via `spiceypy.getfov`,
@@ -205,7 +205,8 @@ Batch geometry (ADR-011): one geometry row per input timestamp. `--times`
 accepts csv/parquet/txt or a MASCS `.lbl` directly — the `time-extract`
 output feeds in unchanged, and a `.lbl` input converts its
 `SPECTRUM_MET`/`SPECTRUM_SUBSECONDS` through the loaded SCLK. The output
-format follows its extension among csv/parquet/json/geojson; requested field
+format follows its extension among
+csv/parquet/json/geojson/.geo.parquet; requested field
 groups map to the minimal SPICE primitive set (ADR-003), and a per-row miss
 becomes `hit=False` with nulls, never an abort. A JSON manifest with every
 parameter including defaults lands beside the output;
@@ -215,7 +216,7 @@ parameter including defaults lands beside the output;
 # the time-extract output, geometry for all field groups
 msgmascsgeo compute --times times.parquet \
     --metakernel /path/to/msgr_2013_v06.tm \
-    --output geometry.parquet
+    --output geometry.geo.parquet
 
 # a MASCS label directly, DSK terrain from an explicit file
 msgmascsgeo compute --times virsvd_orb_11224_214005.lbl \
@@ -231,7 +232,13 @@ msgmascsgeo compute --times virsvd_orb_11224_214005.lbl \
 - `--metakernel PATH` — required; the pool furnishing the run.
 - `--dsk PATH` — ESA terrain model `.bds` to add (writes a derived
   metakernel; never modifies the source).
-- `--output FILE` — destination; csv/parquet/json/geojson by extension.
+- `--output FILE` — destination; csv/parquet/json/geojson/.geo.parquet by
+  extension. `.geo.parquet` is GeoParquet — the modelled swept FOV polygon
+  as the `geometry` column (diamond, then centre point, as fallbacks),
+  antimeridian-split at ±180, provenance in the schema metadata. The double
+  extension is deliberate: GDAL and QGIS open a `.parquet` that carries
+  GeoParquet metadata and do not recognise `.geoparquet` (still accepted,
+  with `.gpq`).
 - `--fields FIELD` (repeatable) — field groups to compute; the default is
   all of them. Fewer fields, fewer primitives — a compute-cost knob.
 - `--surface dsk|ellipsoid` — surface model; `ellipsoid` warns on analysis

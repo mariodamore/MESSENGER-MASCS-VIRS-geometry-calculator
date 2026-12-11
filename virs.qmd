@@ -1,0 +1,319 @@
+---
+title: "The VIRS channel"
+description: >
+  What the MASCS/VIRS CDR and DDR products actually describe: the time tags, the
+  instantaneous field of view, the five delivered footprint points, and the SIS
+  construction this repository reproduces.
+format:
+  html:
+    anchor-sections: true
+---
+
+::: {.callout-note}
+This page is the working documentation of the **VIRS** channel: what the archive
+says, section by section, and where this repository implements it. The
+[UVVS page](uvvs.qmd) is its twin. The
+[worked example](worked_examples/SPICE_MASCS_VIRS.html) runs every number quoted here
+against a real granule.
+:::
+
+## The documents behind this page
+
+Every claim on this page comes from the MASCS document set published with the
+PDS volume `messmas_2101`. Section numbers below refer to those files.
+
+| Document | Cited as | Contents used here |
+|---|---|---|
+| [MESSENGER MASCS VIRS Calibrated Data Record, Derived Data Record, and Derived Analysis Product Software Interface Specification](https://pds-geosciences.wustl.edu/messenger/mess-e_v_h-mascs-3-virs-cdr-caldata-v1/messmas_2101/document/virs_cdr_ddr_dap_sis.pdf) | `virs_cdr_ddr_dap_sis` | time tags (sec. 6.3.1.1–6.3.1.2), geometry conventions and Fig. 4 (sec. 5.4.3, 6.3), product hierarchy (sec. 5.2) |
+| [same, ASCII text](https://pds-geosciences.wustl.edu/messenger/mess-e_v_h-mascs-3-virs-cdr-caldata-v1/messmas_2101/document/virs_cdr_ddr_dap_sis.txt) | | greppable text of the SIS |
+| [MESSENGER MASCS Instrument Calibration Report](https://pds-geosciences.wustl.edu/messenger/mess-e_v_h-mascs-3-virs-cdr-caldata-v1/messmas_2101/document/mascs_cal_rpt.pdf) | `mascs_cal_rpt` | aperture and iFOV (sec. 4.2), boresight and SPICE frames (sec. 6.1–6.2) |
+| [VIRS Tutorial](https://pds-geosciences.wustl.edu/messenger/mess-e_v_h-mascs-3-virs-cdr-caldata-v1/messmas_2101/document/virs_tutorial.pdf) | `virs_tutorial` | instrument operation, shutter and darks (sec. 4.5) |
+| [VIRS CDR to DDR procedures](https://pds-geosciences.wustl.edu/messenger/mess-e_v_h-mascs-3-virs-cdr-caldata-v1/messmas_2101/document/virs_cdr2ddr.txt) | `virs_cdr2ddr` | the reduction that produces the delivered geometry |
+| [VIRS calibration changes, PDS release 9](https://pds-geosciences.wustl.edu/messenger/mess-e_v_h-mascs-3-virs-cdr-caldata-v1/messmas_2101/document/virs_calibration_changes_pds9.pdf) | `virs_calibration_changes_pds9` | dark-current model |
+| [VIRS calibration changes, PDS release 11](https://pds-geosciences.wustl.edu/messenger/mess-e_v_h-mascs-3-virs-cdr-caldata-v1/messmas_2101/document/virs_calibration_changes_pds11.pdf) | `virs_calibration_changes_pds11` | the Sept 2011 VIS wavelength shift |
+| [MASCS UVVS+VIRS Combined DDR Specification](https://pds-geosciences.wustl.edu/messenger/mess-e_v_h-mascs-3-virs-cdr-caldata-v1/messmas_2101/document/uvvs_virs_combined_ddr_spec.pdf) | `uvvs_virs_combined_ddr_spec` | the joint product that pairs the two channels |
+
+The instrument paper behind all of them is **McClintock & Stewart (2000)**,
+*MASCS: The MESSENGER Ultraviolet and Visible Spectrometer*,
+[Icarus 146, 11](https://doi.org/10.1006/icar.2000.6376).
+
+The extraction these sections were distilled from is kept in the repository at
+`.ai/extra/VIRS_CDRSIS-FOV_model_instructions.md` (with the original RAG prompt),
+and the reproduction history in `.ai/extra/UPDATE-FOV-REPRODUCTION.md`.
+
+## What VIRS is
+
+MASCS is one Cassegrain telescope feeding two spectrographs. VIRS — the Visible
+and Infrared Spectrograph — takes the light that the UVVS slit does not:
+
+```
+        Mercury
+           |
+           v
+     +-----------+
+     | Cassegrain|   one 21.6 cm telescope, one boresight to within 0.4 deg
+     |  telescope|
+     +-----+-----+
+           |  focal plane:  circular 0.1 mm fiber (VIRS)   0.38 deg from
+           |                                               the UVVS slit
+           v
+   +---------------+   fused-silica fiber bundle   +-----------------+
+   |  VIRS spectro-|------------------------------>|  concave holographic
+   |  graph (fixed)|                               |  grating + dichroic
+   +---------------+                               +--------+--------+
+                                                            |
+                                              +-------------+-------------+
+                                              | VIS  300-1050 nm          |
+                                              |  512 px Si, 2.5 nm/px     |
+                                              | NIR  850-1450 nm          |
+                                              |  256 px InGaAs, 2.33 nm/px|
+                                              +---------------------------+
+```
+
+Two properties decide the geometry:
+
+* **The iFOV is a circle of 0.023 deg diameter** (`mascs_cal_rpt` sec. 4.2,
+  6.2.2; `virs_cdr_ddr_dap_sis` Table 1) — the 0.1 mm circular fiber pickoff in
+  the telescope focal plane, 0.40142 mrad.
+* **There is no scan mirror and no scanning grating** (`mascs_cal_rpt` sec. 4.2;
+  `virs_tutorial` sec. 4.5.1). VIRS is a *fixed* spectrograph: both detectors
+  read every channel at once, and the only motion across the ground is the
+  spacecraft's. An Aeroflex stepper motor swings a shutter arm in front of the
+  fiber for interleaved darks (`DARK_FREQ`), which moves no field of view.
+
+So the ground a VIRS record covers is *the circle, dragged*. Everything below is
+a consequence of that one sentence.
+
+## The time base
+
+`virs_cdr_ddr_dap_sis` sec. 6.3.1.1 defines the tags, all of them derived from
+the packet's own clock:
+
+```
+SC_TIME                 integer MET seconds of the first integration in a packet
+PACKET_SUBSECONDS       subsecond of packet start, in units of 5 ms  (10 -> 50 ms)
+SPECTRUM_NUMBER         0-based index of the spectrum within the sequence
+PERIOD                  start-to-start interval of consecutive integrations,
+                        in units of 0.05 s,  and  PERIOD = INT_TIME + 5
+INT_TIME                integration duration, in units of 0.05 s
+MET_PARTITION           spacecraft clock partition: 1 before 2013-01-08, 2 after
+```
+
+```
+SPECTRUM_MET        = SC_TIME + floor(SPECTRUM_NUMBER * PERIOD * 0.050)
+SPECTRUM_SUBSECONDS = (PACKET_SUBSECONDS + SPECTRUM_NUMBER * PERIOD * 50) mod 1000
+
+t_start = SPECTRUM_MET + SPECTRUM_SUBSECONDS / 1000.0        [s, MET]
+T       = INT_TIME * 0.050                                   [s]
+```
+
+`SPECTRUM_UTC_TIME` is `YYDOYTHH:MM:SS.00` translated from `t_start` with SPICE
+(sec. 6.3.1.2) — one-second resolution, so it is for humans; MET is the time
+base.
+
+::: {.callout-warning title="Two traps that silently displace every footprint"}
+**Units.** `SPECTRUM_SUBSECONDS` is in **milliseconds**, but the MESSENGER SCLK
+definition counts **microseconds** in field 2 (`SCLK01_MODULI = (2^28, 1e6)` in
+`messenger_2548.tsc`). Writing the millisecond value after the decimal point
+truncates the tag to at most 1 ms and shifts the footprint by up to half a
+sweep. `msgmascsgeo.spicefuncs.spectrum_et()` builds the SCLK string correctly.
+
+**Partition.** The 2013-01-08 clock reset set MET back to 1000 and started
+partition 2. Decoding a pre-reset granule against partition 2 does not raise: it
+returns epochs from the other side of the reset. The partition must come from
+the label's `SPACECRAFT_CLOCK_START_COUNT` —
+`msgmascsgeo.input.sclk_partition()` reads it.
+:::
+
+`INT_TIME` is in 0.05 s units, and the mandatory overhead between integrations
+is 5 units = 0.250 s, hence `PERIOD = INT_TIME + 5`. Code that assumes
+`INT_TIME` is in seconds is wrong by a factor of 20; the ADR-004 input contract
+reads `INT_TIME` from the data and multiplies by 0.05.
+
+## The five delivered points
+
+The DDR stores the footprint as five points, `TARGET_LATITUDE_SET` and
+`TARGET_LONGITUDE_SET`, ordered `(centre, c1, c2, c3, c4)`
+(`virs_cdr_ddr_dap_sis` sec. 6.3.1.3):
+
+```
+                                   c1  uprange / leading edge
+          north                      |   the iFOV centre at t_start + T
+            ^                        |
+            |                    .-''''''-.        <- what the iFOV actually
+            |                .-''    |     `-.        swept over T: a stadium
+            |             .'         |         `.
+     c3  ----+------------->  centre  <-------------+----  c4
+     port    |    (t_mid)   +         |   starboard      |
+   (t_mid)   |              |         |    (t_mid)       |
+            `-.            .`       .'
+               `-.       .'      .-'
+                  `'---'-'----'-'
+                                   |
+                                   c2  downrange / trailing edge
+                                      the iFOV centre at t_start
+                                                --> east / along track
+```
+
+and the three scalars that describe the same shape:
+
+| Column | Definition (`virs_cdr_ddr_dap_sis` sec. 6.3.1.3) |
+|---|---|
+| `ALONG_TRACK_FOOTPRINT_SIZE` | smear length along the spacecraft ground track over the integration `T`, metres |
+| `ACROSS_TRACK_FOOTPRINT_SIZE` | instantaneous across-track width at the integration midpoint, metres |
+| `FOOTPRINT_AZIMUTH` | smear orientation relative to the N-S line, degrees (0 = north, ±180 = south) |
+
+The corner meanings (sec. 5.4.3):
+
+* `c1` — **uprange / leading** edge of the smear, at `t_mid + T/2 = t_start + T`
+* `c2` — **downrange / trailing** edge, at `t_mid - T/2 = t_start`
+* `c3` — **port** edge (left of the ground track) at `t_mid`
+* `c4` — **starboard** edge (right of the ground track) at `t_mid`
+
+Undefined geometry is `MISSING_CONSTANT = -1.E32`, invalid is
+`INVALID_CONSTANT = 1.E32`.
+
+::: {.callout-important title="Five points draw a diamond, and the FOV is not a diamond"}
+Because the LBL stores five points, the delivered polygon is the diamond
+`c1, c3, c2, c4` — walking the corners without crossing yourself means the order
+**c1, c3, c2, c4**, not the stored order (Fig. 4 of the SIS). What the
+instrument illuminated is the **union of the circular iFOV over `INT_TIME`**: a
+stadium that shares the diamond's centre, both extents and its bounding box, and
+bulges *outside* the diamond at the four shoulders. On the example granule the
+diamond covers ~60% of the swept area. See
+[the worked example](worked_examples/SPICE_MASCS_VIRS.html) for the figure.
+:::
+
+## The construction this repository reproduces
+
+`msgmascsgeo.spicefuncs.sis_footprint()` implements the SIS recipe verbatim
+(`virs_cdr_ddr_dap_sis` sec. 5.4.3 and 6.3, Fig. 4):
+
+```
+centre = boresight(t_start + T/2)                        # the integration midpoint
+c1     = centre + (|sweep| + width)/2 along the sweep    # uprange,  at t_start + T
+c2     = centre - (|sweep| + width)/2 along the sweep    # downrange, at t_start
+c3/c4  = centre +/- width/2 across the sweep             # port / starboard at t_mid
+
+|sweep| = how far the boresight moved during T   (spacecraft attitude + ground track)
+width   = the instantaneous iFOV width, 0.023 deg projected at the intercept
+```
+
+```
+ t_start          t_start + T/2          t_start + T
+    |-------------------|--------------------|
+    ^                   ^                    ^
+    c2 (trail)        centre, c3, c4        c1 (lead)
+    |<---- |sweep| ---->|<---- |sweep| ----->|
+    |<--------- along-track extent = |sweep| + width --------->|
+```
+
+![The VIRS footprint at one spectrum. Left: the delivered diamond (its five points) and the
+reconstruction from the recipe above. Right: the instantaneous 0.023 deg circular iFOV at
+the start and at the end of the integration, and their union — the stadium — which is the
+modelled field of view. The diamond on top of it is what the five-point representation
+gives up at the shoulders.](images/virs_fov_model.png)
+
+The photometric angles `INCIDENCE_ANGLE`, `EMISSION_ANGLE`, `PHASE_ANGLE` are
+delivered **at the footprint centre at `t_mid` only** — which is the other thing
+worth recomputing, since a footprint several km long sits on terrain whose slope
+the centre angle cannot describe. `SLANT_RANGE_TO_CENTER`,
+`SUBSPACECRAFT_LATITUDE/LONGITUDE/ALTITUDE` and
+`INSTRUMENT_BORESIGHT_VECTOR_J2` complete the delivered geometry set.
+
+The archive evaluates all of it against the full 3D SPICE ephemeris and attitude,
+intersecting with the Mercury DEM / reference ellipsoid (sec. 5.4.3). This
+repository's two runs differ only in that last choice: `ELLIPSOID` reproduces the
+archive, `DSK/UNPRIORITIZED/SURFACES = "199"` is the update the MLA terrain model
+buys.
+
+## Boresight and SPICE frame
+
+`mascs_cal_rpt` sec. 6.1.2 and Table 6.2, verified against
+`msgr_mascs_v100.ti`:
+
+| | |
+|---|---|
+| SPICE frame | `MSGR_MASCS_VIRS`, NAIF id **-236620**, `FIXED` to the bus (PLATFORM -236000) |
+| FOV shape | `CIRCLE`, 0.023 deg full angle |
+| Boresight in spacecraft axes | `[X, Y, Z] = [-0.00830, -0.00003, +0.999965]` — +0.478 deg in the XZ plane, -0.002 deg in YZ |
+| Separation from the UVVS surface slit | 0.380 deg along the dispersion direction (-X), 0.029 deg cross-dispersion |
+
+Because the frame is `FIXED`, there is no pivot kernel and no pointing to
+interpolate: attitude comes from the CK, position from the SPK, and nothing else
+moves.
+
+## Products, modes and units
+
+`virs_cdr_ddr_dap_sis` sec. 5.2:
+
+| Level | Product | Content |
+|---|---|---|
+| EDR | `VIRSVIS`, `VIRSNIR`, `VIRSHK` | raw 16-bit counts per detector pixel |
+| CDR | `VIRSCVIS`, `VIRSCNIR` | dark-subtracted `CORRECTED_COUNTS_SPECTRUM_DATA` (counts/s) and `CALIBRATED_RADIANCE_SPECTRUM_DATA` (W m^-2 sr^-1 um^-1) |
+| DDR | `VIRSDVIS`, `VIRSDNIR` | surface-targeting records only: `IOF_SPECTRUM_DATA` and photometrically normalised `PHOTOM_IOF_SPECTRUM_DATA` (unitless `I/F`) |
+| DAP | `VIRSDAP` | 500 m/pixel 750 nm global mosaic |
+| Combined DDR | `UVVSVIRSD` | UVVS MUV + VIRS reflectance on one wavelength axis, 210–1450 nm |
+
+Non-surface records, interleaved darks and frozen-shutter records are excluded
+from the DDRs (sec. 5.2.2).
+
+| | VIS (`VIRSVC` / `VIRSVD`) | NIR (`VIRSNC` / `VIRSND`) |
+|---|---|---|
+| Detector | 512-element Si photodiode array | 256-element InGaAs array |
+| Range | 300–1050 nm | 850–1450 nm |
+| Dispersion | 2.5 nm/px | 2.33 nm/px |
+| Resolution | 4.7 nm | 4.7 nm |
+| Gain command | n/a (`NIR_GAIN = 999`) | low (0) or high (1) |
+| Thermal behaviour | low dark current | high dark current above ~40 degC |
+
+Calibration history that changes how the data should be read:
+
+* **NIR saturation** (PDS release 9): uncooled InGaAs pixels saturate at high
+  orbital temperatures; saturated pixels are `NaN` / `1.E32`.
+* **Dark fitting** (PDS 9): dark current is a temperature-dependent polynomial
+  fitted with SVDFIT; DQI digit N flags records with too few unsaturated darks.
+* **VIS wavelength shift** (PDS 11): a permanent ~1.1 nm shift in September 2011,
+  tracked on the H-alpha solar line at 656.3 nm; the pipeline carries two
+  wavelength vectors, before and after 2011-09-01.
+* **Binning**: before 2009-03-16 binned pixels were co-added, on and after that
+  date they were averaged (sec. 6.3.1.1).
+
+## Ambiguities and gaps
+
+Recorded so they are not silently assumed away:
+
+* **Jitter in the footprint size.** `ACROSS_TRACK_FOOTPRINT_SIZE` is documented as
+  "accounting for jitter across the surface", but no analytical jitter formula or
+  threshold appears in the SIS. The model here reproduces the column from the
+  iFOV width alone and matches it to metres, so on the granules tested jitter is
+  not needed to explain it.
+* **Stray light.** Lab calibration notes stray light below 350 nm in VIS; the
+  per-spectrum subtraction is pipeline code, not a closed-form SIS equation.
+* **Frozen shutter.** Orbits where the Aeroflex shutter motor failed have no
+  viable dark subtraction; those records exist in the CDRs with error flags and
+  are simply absent from the DDRs.
+
+## The minimal facts the implementation reads
+
+Everything `msgmascsgeo` needs from a VIRS record:
+
+```
+SC_TIME                4-byte MSB uint   integer MET seconds
+PACKET_SUBSECONDS      2-byte MSB uint   5 ms units
+INT_TIME               2-byte MSB uint   0.05 s units
+PERIOD                 2-byte MSB uint   = INT_TIME + 5
+SPECTRUM_NUMBER        2-byte MSB uint   0-based
+MET_PARTITION          clock partition: 1 before 2013-01-08, 2 after
+                       (in the DDR: read it from the label's
+                        SPACECRAFT_CLOCK_START_COUNT, not from a column)
+
+t_start = SPECTRUM_MET + SPECTRUM_SUBSECONDS / 1000.0
+T       = INT_TIME * 0.050
+t_mid   = t_start + 0.5 * T          -> centre, c3, c4, the photometric angles
+t_lead  = t_start + T                -> c1
+t_trail = t_start                    -> c2
+
+frame   = MSGR_MASCS_VIRS (-236620), CIRCLE 0.023 deg
+          intersect with sincpt on IAU_MERCURY, or on the DSK terrain model
+```

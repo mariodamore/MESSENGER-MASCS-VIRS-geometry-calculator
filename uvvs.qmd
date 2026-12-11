@@ -1,0 +1,299 @@
+---
+title: "The UVVS surface channel"
+description: >
+  What the MASCS/UVVS surface DDR actually describes: the two slits, the grating
+  time tags, the four slit corners, and why the delivered footprint is already
+  instantaneous.
+format:
+  html:
+    anchor-sections: true
+---
+
+::: {.callout-note}
+This page documents the **UVVS surface** channel — the one whose product carries
+footprints on Mercury. The atmosphere/limb UVVS product describes a tangent
+point, not a footprint, and is not modelled here (see
+[what is not modelled](#what-is-not-modelled-yet)). The twin page for the other
+detector is [the VIRS channel](virs.qmd), and the
+[worked example](worked_examples/SPICE_MASCS_UVVS.html) runs these numbers against a
+real granule.
+:::
+
+## The documents behind this page
+
+| Document | Cited as | Contents used here |
+|---|---|---|
+| [MESSENGER MASCS UVVS Calibrated and Derived Data Record Software Interface Specification](https://pds-geosciences.wustl.edu/messenger/mess-e_v_h-mascs-3-virs-cdr-caldata-v1/messmas_2101/document/uvvs_cdr_ddr_sis.pdf) | `uvvs_cdr_ddr_sis` | time tags (sec. 5.4.2, 6.3.1.1, 6.3.2.2), slit and corner conventions (sec. 6.3.1.2), DQI layout, observation modes (sec. 5.1.2, 5.2) |
+| [same, ASCII text](https://pds-geosciences.wustl.edu/messenger/mess-e_v_h-mascs-3-virs-cdr-caldata-v1/messmas_2101/document/uvvs_cdr_ddr_sis.txt) | | greppable text of the SIS |
+| [UVVS CDR to Surface DDR procedures](https://pds-geosciences.wustl.edu/messenger/mess-e_v_h-mascs-3-virs-cdr-caldata-v1/messmas_2101/document/uvvs_cdr2ddr_sur.txt) | `uvvs_cdr2ddr_sur` | the reduction that produces the surface geometry |
+| [UVVS EDR to CDR procedures](https://pds-geosciences.wustl.edu/messenger/mess-e_v_h-mascs-3-virs-cdr-caldata-v1/messmas_2101/document/uvvs_edr2cdr.txt) | `uvvs_edr2cdr` | step-level calibration |
+| [MESSENGER MASCS Instrument Calibration Report](https://pds-geosciences.wustl.edu/messenger/mess-e_v_h-mascs-3-virs-cdr-caldata-v1/messmas_2101/document/mascs_cal_rpt.pdf) | `mascs_cal_rpt` | slit dimensions and drive mechanics (sec. 4.1, 6.4.1), boresights and frames (sec. 6.1) |
+| [UVVS calibration changes, PDS release 7](https://pds-geosciences.wustl.edu/messenger/mess-e_v_h-mascs-3-virs-cdr-caldata-v1/messmas_2101/document/uvvs_calibration_changes_pds7.pdf) | `uvvs_calibration_changes_pds7` | early calibration revisions |
+| [UVVS calibration changes, PDS release 11](https://pds-geosciences.wustl.edu/messenger/mess-e_v_h-mascs-3-virs-cdr-caldata-v1/messmas_2101/document/uvvs_calibration_changes_pds11.pdf) | `uvvs_calibration_changes_pds11` | wavelength-registration revisions |
+| [UVVS processing updates, PDS release 16](https://pds-geosciences.wustl.edu/messenger/mess-e_v_h-mascs-3-virs-cdr-caldata-v1/messmas_2101/document/uvvs_processing_updates_pds16.pdf) | `uvvs_processing_updates_pds16` | later processing changes |
+| [MASCS UVVS+VIRS Combined DDR Specification](https://pds-geosciences.wustl.edu/messenger/mess-e_v_h-mascs-3-virs-cdr-caldata-v1/messmas_2101/document/uvvs_virs_combined_ddr_spec.pdf) | `uvvs_virs_combined_ddr_spec` | the joint product, and the cross-match of the two channels' centres |
+
+The extraction these sections were distilled from is kept in the repository at
+`.ai/extra/UVVS_CDRSIS-FOV_model_instructions.md` (with the original RAG prompt);
+the modelling decision is [ADR-014](https://github.com/mariodamore/MESSENGER-MASCS-VIRS-geometry-calculator/blob/main/.ai/decisions/ADR-014-uvvs-surface-fov-model.md).
+
+## What UVVS is, and the one thing that differs from VIRS
+
+```
+        Mercury
+           |
+           v
+     +-----------+
+     | Cassegrain|   the same telescope VIRS uses
+     |  telescope|
+     +-----+-----+
+           |  focal plane:  entrance slit 4.3 x 0.175 mm (1.0 x 0.04 deg)
+           |                a stepper mask slides a 0.175 mm (0.05 deg) slot
+           |                over it:  SLIT_POS = 0 surface, 1 atmosphere
+           v
+   +-----------------+   rotating 1800 (or 2400) lines/mm grating,
+   | UVVS spectrograph|--- stepper motor: the grating scans WAVELENGTH
+   +--------+--------+
+            |
+   +--------+--------+   FUV  and   MUV   and   VIS detectors
+   +-----------------+
+```
+
+```
+   VIRS:  the grating is fixed, the sky moves      ->  the FOV sweeps over T
+   UVVS:  the grating rotates, the sky does not    ->  each record is one
+          (no scan mirror exists on either                                 instantaneous slit
+           detector; motion across the ground is
+           spacecraft motion only)
+```
+
+That is the whole reason UVVS gets its own construction instead of a flag on the
+VIRS one (ADR-014). In VIRS the delivered `c1`/`c2` are **temporal** smear
+endpoints; in UVVS `c1..c4` are the **spatial corners of the slit** at the record
+epoch. Same five columns, different meaning — which is exactly the kind of thing
+a shared code path gets wrong.
+
+## The two slits
+
+`mascs_cal_rpt` sec. 4.1 and Table 4.1:
+
+| | mask position | slit on the sky | SPICE frame | NAIF id |
+|---|---|---|---|---|
+| **Surface** | `SLIT_POS = 0` | 0.05 deg (spatial, along slit) x 0.04 deg (dispersion, cross slit) | `MSGR_MASCS_UVVS_SURF` | **-236610** |
+| **Atmosphere** | `SLIT_POS = 1` | 1.0 deg x 0.04 deg | `MSGR_MASCS_UVVS_ATMO` | **-236600** |
+| (VIRS, for scale) | — | circle 0.023 deg | `MSGR_MASCS_VIRS` | -236620 |
+
+All three are `FIXED` to the bus (PLATFORM -236000) in `msgr_mascs_v100.ti`: no
+pivot kernel exists or is needed. Boresights in spacecraft axes
+(`mascs_cal_rpt` sec. 6.1, Table 6.1–6.2):
+
+```
+UVVS surface slit   [X, Y, Z] = [-0.00171, -0.00054, +0.999998]   +0.098 deg XZ, -0.031 deg YZ
+UVVS atmos. slit    [X, Y, Z] = [-0.00171, -0.00037, +0.999998]   +0.098 deg XZ, -0.021 deg YZ
+VIRS circle         [X, Y, Z] = [-0.00830, -0.00003, +0.999965]   +0.478 deg XZ, -0.002 deg YZ
+                    \____________________________________/
+                     VIRS is 0.380 deg from the UVVS surface slit along the
+                     dispersion direction (mascs_cal_rpt Table 6.2; the IK's own
+                     fixed rotations give 0.374 deg): the two channels never see
+                     the same ground, which is why a matched product exists at all
+```
+
+## The time base
+
+`uvvs_cdr_ddr_sis` sec. 6.3.1.1 and App. A. The clock runs on the grating drive
+loop's 3000 Hz interrupt, not on the 0.05 s VIRS grid:
+
+```
+SC_TIME             integer MET seconds of the packet start
+PACKET_SUBSECONDS   subsecond of packet start, in units of 5 ms
+INT_TIME            integration duration, in 1/3000 s ticks
+STEP_TIME           step period,        in 1/3000 s ticks
+PHASE_OFFSET        step-vs-integration offset, in 0.3 ms units (default 0)
+STEP_NUMBER         N = 0 ... 2400, the grating step index
+MET_PARTITION       spacecraft clock partition, 1 before 2013-01-08, 2 after
+```
+
+The epoch of one grating step (sec. 6.3.1.2), quoted as the SIS gives it:
+
+```
+MIDSTEP_TIME = (N - 1) * (INT_TIME + STEP_TIME)/3000
+             + SC_TIME + PACKET_SUBSECONDS * 5/1000
+             + (INT_TIME/3000)/2
+```
+
+and the epoch of one surface wavelength bin (sec. 6.3.2.2):
+
+```
+MIDBIN_TIME = mean over the M = 5 grating steps co-added into the bin
+              of MIDSTEP_TIME
+```
+
+::: {.callout-tip title="No units trap here, but the partition trap is the same"}
+`MIDBIN_TIME` is **already MET seconds**, so the SCLK string is simply
+`"<partition>/<MIDBIN_TIME>"` — unlike VIRS, where milliseconds have to be
+written into a microsecond field. The partition still has to come from the
+label's `SPACECRAFT_CLOCK_START_COUNT`: decoding a 2011 granule against partition
+2 silently returns epochs from the other side of the 2013-01-08 clock reset.
+`msgmascsgeo.uvvs.uvvs_surface_et()` takes both explicitly.
+:::
+
+## The four delivered corners
+
+The surface DDR (`UVVSSCID_SUR.FMT` / `UVVSSCID_FUV_SUR.FMT`) carries the same
+five-point columns as VIRS, with a different meaning
+(`uvvs_cdr_ddr_sis` sec. 6.3.1.2):
+
+```
+                     c1 = +Y +X  ----------------  c2 = -Y +X
+                              |               |
+                              |     centre    |     the physical corners of the
+                              |      (boresight)      rectangular slit, in
+                              |               |       spacecraft axes
+                     c4 = +Y -X  ----------------  c3 = -Y -X
+
+              X is the dispersion / IK reference direction, Y the slit length
+```
+
+::: {.callout-important title="The corner order is settled by the data, not by getfov"}
+`getfov` returns a rectangle's corner rays in an order of its own, and the
+cycling its list implies (Y sign first) maps the delivered `c2` and `c4` onto
+each other. The SIS order — **X first**: `c1=+Y+X, c2=-Y+X, c3=-Y-X, c4=+Y-X` —
+is what the delivered corners of the bundled granule match (best-assignment test,
+10/10 bins). `msgmascsgeo.uvvs._corner_vectors()` builds them from the IK
+reference and cross angles in that order.
+:::
+
+| Column | Definition |
+|---|---|
+| `TARGET_LATITUDE_SET`, `TARGET_LONGITUDE_SET` | 5-vectors `(centre, c1, c2, c3, c4)` of the 0.05 x 0.04 deg footprint, degrees |
+| `SLIT_ROTATION_ANGLE` | bin-average angle of the slit's long dimension with the local surface tangent, degrees |
+| `ALONG_TRACK_FOOTPRINT_SIZE` | bin-average footprint length along track, metres |
+| `ACROSS_TRACK_FOOTPRINT_SIZE` | bin-average footprint width across track, metres |
+| `INCIDENCE_ANGLE`, `EMISSION_ANGLE`, `PHASE_ANGLE` | photometric angles at the footprint centre, degrees |
+| `SOLAR_DISTANCE` | distance from the subsolar point to the footprint centre, km |
+| `DATA_QUALITY_INDEX` | 21-character flag string, see below |
+
+Undefined geometry is `MISSING_CONSTANT = -1.E32`.
+
+The DQI layout is `A-BCDEF-GHIJ-KLM-NOPQ`: digit **B** is centre-on-planet,
+**C..F** are `c1..c4` on-planet, **O** flags bad data from solar energetic
+particle events or grating fiducial misregistration, **A** the SBOS trip flag.
+`msgmascsgeo.uvvs` gates the comparison on `B` and `C..F` all being 1.
+
+## Instantaneous, not swept
+
+The delivered polygon **is** the instantaneous slit projection at `MIDBIN_TIME`:
+five rays — boresight plus the four corner vectors — intersected with the surface
+at one epoch. Nothing is integrated over time, because nothing scans.
+
+The size columns describe that same rectangle rather than a smear envelope. On
+the bundled granule the delivered sides measure 2914 x 6010 m, the modelled
+instantaneous rectangle 2921 x 5963 m, and `ALONG`/`ACROSS_TRACK_FOOTPRINT_SIZE`
+2921 x 5965 m — three measurements of one shape.
+
+```
+   VIRS over INT_TIME                 UVVS over one bin
+   +-------------------------+        +-------------------------+
+   |  .-''''''''''''''-.     |        |  +-----------------+    |
+   | /        _          \    |        |  |     centre      |    |
+   ||      /     \       |   |        |  |       +         |    |
+   | \     |  O  |      /    |        |  |                 |    |
+   |  '-.._|_._._|_.-'   |    |        |  +-----------------+    |
+   |  diamond (delivered)|    |        |  the same rectangle     |
+   |  vs stadium (union) |    |        |  (delivered = modelled) |
+   +-------------------------+        +-------------------------+
+     the five points lose the          the five points lose
+     shoulders: ~60% coverage          nothing: it is a rectangle
+```
+
+![The UVVS surface slit at one wavelength bin. Left: the delivered rectangle against
+the modelled one on the ellipsoid (dashed) and on the terrain model (solid) — the two
+models are 0.789 km and 0.035 km from the delivered centre at this bin. Right: the slit
+at the two ends of the 132 ms co-add window and their union, which is 13% larger than the
+slit and is *not* what the product stores.](images/uvvs_fov_model.png)
+
+Reproduction, on the bundled 46-bin MUV granule
+(`umd_orb_49_11224_214921`, nadir, all DQI geometry flags on-planet). Which surface you
+intersect with decides the answer:
+
+| surface | centre offset, mean | max |
+|---|---|---|
+| ellipsoid (`ELLIPSOID`) | 0.779 km | 0.832 km |
+| terrain model (`DSK/UNPRIORITIZED/SURFACES = "199"`) | **0.033 km** | 0.128 km |
+
+The offsets are uniform across bins and the five corners of each bin agree with each other
+to centimetres, so the shape and the corner convention are right in both runs. What the
+ellipsoid cannot reproduce is *where* the rectangle sits: a rigid ~0.013 deg offset that no
+PCK version explains, but that a terrain model does — the intercepts sit 557 m below the
+ellipsoid here and the local normal tilts by up to 3.75 deg, which at this emission angle
+moves the intercept by hundreds of metres. The delivered UVVS surface geometry was computed
+against a DEM, as the SIS says it was. See
+[the worked example](worked_examples/SPICE_MASCS_UVVS.html).
+
+## Modes, products and units
+
+Observation types (`uvvs_cdr_ddr_sis` sec. 5.1.2, 5.2): `UVVSDaysideScan`
+(dayside radial limb profiles), `UVVSPolarScan`, `UVVSExoScan` (tail sweeps
+perpendicular to the Sun–Mercury line), `UVVSExoStare`, `UVVSExoNadir`,
+`UVVSSurfaceTarget` and `UVVSGridPoint` (pointed at the surface for reflectance),
+`UVVS360Roll`, `UVVSStarCal`, and the FIPS/PAA ride-alongs.
+
+**Only `UVVSSurfaceTarget` and `UVVSGridPoint`** (Macros 48 and 49 for MUV, 63
+for FUV) are filtered into the **surface DDRs** `UVVSDMUVSCI` and `UVVSDFUVSCI`.
+Everything else lands in the atmosphere DDRs or nowhere.
+
+| Level | Products | Units |
+|---|---|---|
+| EDR | `UVVSFUV`, `UVVSMUV`, `UVVSVIS` | raw PMT pulse counts per step |
+| CDR | `UVVSCFUVSCI`, `UVVSCMUVSCI`, `UVVSCVISSCI` | counts/s (`DEAD_CORRECTED_COUNT_RATE`, `FULLY_CORRECTED_COUNT_RATE`), `STEP_RADIANCE_KR` in kR/nm, `STEP_RADIANCE_W` in W m^-2 sr^-1 um^-1 |
+| DDR surface | `UVVSDMUVSCI`, `UVVSDFUVSCI` | `IOF_BIN_DATA` in `I/F`, binned to 2 nm; `PHOTOM_IOF_BIN_DATA` normalised to i=45, e=45, alpha=90 |
+| DDR atmosphere | `UVVSD*` | `RADIANCE_KR` in kR/nm, `TOTAL_RADIANCE_KR` in kR |
+
+Records are in strict time-sequential order per grating step; `ZIGZAG` says
+whether the stepping was sawtooth (0) or triangle (1).
+
+## What is not modelled yet
+
+The **atmosphere/limb** UVVS product is a different geometry problem and is
+deliberately out of scope (ADR-014, TBD). Its columns describe a tangent point
+rather than a surface patch: `BORESIGHT_UNIT_VECTOR_CENTER_TG`,
+`TARGET_LATITUDE`/`TARGET_LONGITUDE` (below the minimum tangent point),
+`TARGET_ALTITUDE` as a `(centre, min, max)` 3-vector, `TARGET_LOCAL_TIME`,
+`PLANET_SUN_VECTOR_TG`, `PLANET_SC_VECTOR_TG`. The tangent point is defined as the
+minimum-ray vector where the boresight is 90 deg to the planet-centred radius.
+
+Also open: the **joint `uvvs_virs_combined` product** (the cross-match of the two
+channels' centres, `VIRS_UVVS_MATCH` / `VIRS_UVVS_OFFSET_PERCENTAGE`), and CLI
+(`compute`) integration for UVVS rows.
+
+## Ambiguities and gaps
+
+* **Frame names.** The SIS gives boresight direction cosines but not the SPICE
+  frame strings; the names and ids above were verified directly against
+  `msgr_mascs_v100.ti`.
+* **Slew smear.** Nothing states whether `ALONG_TRACK_FOOTPRINT_SIZE` during fast
+  maneuvers assumes linear velocity over the step or integrates the full SPICE
+  trajectory. The model here reproduces the column from the instantaneous
+  rectangle on nadir rows, so the question does not bite there.
+* **`PHASE_OFFSET`.** Documented as a contingency capability; the exact latency
+  model behind a non-zero value is not published.
+
+## The minimal facts the implementation reads
+
+```
+MIDBIN_TIME          float8   MET seconds at the bin midpoint (mean of 5 steps)
+BIN_NUMBER           int      the 2 nm wavelength bin
+TARGET_LATITUDE_SET  8 x 5    (centre, c1..c4), degrees
+TARGET_LONGITUDE_SET 8 x 5    (centre, c1..c4), degrees
+SLIT_ROTATION_ANGLE  float8   degrees
+ALONG/ACROSS_TRACK_FOOTPRINT_SIZE  float8  metres
+DATA_QUALITY_INDEX   char*21  A-BCDEF-...  B = centre on planet, C..F = c1..c4
+label SPACECRAFT_CLOCK_START_COUNT = "1/..." or "2/..."   -> the partition
+
+et      = scs2e(MESSENGER, "<partition>/<MIDBIN_TIME>")
+frame   = MSGR_MASCS_UVVS_SURF (-236610), RECTANGLE 0.04 x 0.05 deg
+corners = boresight +/- tan(ref_angle)*ref_vector +/- tan(cross_angle)*y
+          with the X (dispersion) sign flipping first: c1,c2,c3,c4
+          = (+X+Y), (+X-Y), (-X-Y), (-X+Y)
+          intersect each of the 5 rays with sincpt on IAU_MERCURY, or the DSK
+```

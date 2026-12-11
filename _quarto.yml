@@ -2,8 +2,15 @@ project:
   type: website
   output-dir: docs
   render:
-    - index.ipynb
+    - index.qmd
+    - virs.qmd
+    - uvvs.qmd
     - cli.qmd
+    # The executed notebooks, staged by `make page-stage` (see the note there and
+    # ADR-013): Quarto silently skips an .ipynb that has a same-stem .py jupytext
+    # pair beside it, so the site renders the staged copy, never notebooks/*.ipynb.
+    - worked_examples/SPICE_MASCS_VIRS.ipynb
+    - worked_examples/SPICE_MASCS_UVVS.ipynb
     - reference/**/*.qmd
   resources:
     - images/            # copied verbatim into docs/ on every render
@@ -14,6 +21,7 @@ format:
       dark: superhero
       light: litera
     toc: true
+    toc-title: "On this page"
     page-layout: full     # Full width, no sidebar or margin
     code-fold: true       # executable cells collapsed; plain markdown blocks unaffected
 
@@ -30,8 +38,12 @@ website:
     search: true
     logo: images/icon-128.png
     left:
-      - href: index.ipynb
+      - href: index.qmd
         text: Home
+      - href: virs.qmd
+        text: VIRS
+      - href: uvvs.qmd
+        text: UVVS
       - href: cli.html
         text: CLI
       - href: reference/index.qmd
@@ -39,7 +51,15 @@ website:
   sidebar:
     style: floating
     contents:
-      - index.ipynb
+      - index.qmd
+      - section: "The two channels"
+        contents:
+          - virs.qmd
+          - uvvs.qmd
+      - section: "Worked examples"
+        contents:
+          - worked_examples/SPICE_MASCS_VIRS.ipynb
+          - worked_examples/SPICE_MASCS_UVVS.ipynb
       - cli.qmd
       - reference/_sidebar.yml
 
@@ -56,6 +76,15 @@ quartodoc:
       contents:
         - spicefuncs.spectrum_et
         - spicefuncs.sis_footprint
+    - title: UVVS surface FOV
+      desc: >
+        The UVVS surface channel: its own time base and its instantaneous slit
+        footprint (ADR-014).
+      contents:
+        - uvvs.uvvs_surface_et
+        - uvvs.read_uvvs_surface
+        - uvvs.uvvs_surface_footprint
+        - uvvs.compare_delivered
     - title: Fields and config
       desc: The field registry (ADR-003), typed config (ADR-004) and input contract.
       contents:

@@ -1,5 +1,5 @@
 .PHONY: clean data lint requirements sync_data_to_s3 sync_data_from_s3 page page-sync \
-page-run page-html docs docs-sync docs-render test test-download install_package \
+page-run page-stage docs docs-sync docs-render test test-download install_package \
 install_develop
 
 #################################################################################
@@ -36,12 +36,12 @@ clean:
 lint:
 	flake8 src
 
-## Build the whole project page: jupytext -> execute -> docs/index.html, then the
-## Quarto site (API + CLI pages) around it.
+## Build the whole project site: sync + execute the example notebooks, then the Quarto site
+## (landing page, the two channel pages, the CLI page and the API reference) into docs/.
 ## Run it where the ESA DSK terrain model lives to include the DTM result; without the DSK
-## the notebook runs the ellipsoid reproduction only and says so on the page.
+## the notebooks run the ellipsoid reproduction only and say so on their pages.
 ## Requires jupytext + nbconvert (the conda env used for the notebooks).
-page: page-sync page-run page-html docs
+page: page-sync page-run docs
 	@echo "GitHub Pages: Settings > Pages > Source 'Deploy from a branch' > /docs (branch develop or main)"
 
 ## Run the kernel-free test suite (Tier 1: no SPICE kernels, no data volume,
@@ -55,42 +55,61 @@ test:
 test-download: test
 	$(PYTHON_INTERPRETER) -m pytest tests/test_kernels_download.py -m download
 
-## Build the Quarto site: the landing page from the executed notebook plus the
-## quartodoc API reference. Needs quarto + quartodoc; never executes the
-## notebook, so the page re-renders from a committed notebook without kernels
-## (ADR-013).
-docs: page-html docs-render
+## Build the Quarto site: the landing page (index.qmd), the two channel pages, the CLI page,
+## the executed example notebooks and the quartodoc API reference. Needs quarto + quartodoc;
+## never executes a notebook, so the site re-renders from committed notebooks and committed
+## figures without kernels (ADR-013).
+docs: docs-render
 	@echo "wrote docs/ ($$(du -sh docs | cut -f1))"
 
 ## Regenerate the API reference from the msgmascsgeo docstrings.
 docs-sync:
 	$(PYTHON_INTERPRETER) -m quartodoc build
 
-## Render the Quarto site into docs/ (index.html, cli.html, reference/,
-## search.json, site_libs/). index.ipynb must be staged first (page-html).
-docs-render:
+## Copy the executed notebooks into worked_examples/ for the site to render.
+## Why this exists: Quarto silently DROPS an .ipynb from a project render when a same-stem
+## .py sits beside it (it assumes the .py is the source and the notebook its build product),
+## and it does not render the .py either — so notebooks/SPICE_MASCS_*.{py,ipynb} paired by
+## jupytext would just vanish from the site, links and all, with rc=0. The staged copies
+## break the pairing. Copy only: nothing is executed here (ADR-013).
+page-stage:
+	@mkdir -p worked_examples
+	@for nb in SPICE_MASCS_VIRS SPICE_MASCS_UVVS; do \
+	    if [ -f notebooks/$$nb.ipynb ]; then cp -p notebooks/$$nb.ipynb worked_examples/$$nb.ipynb; \
+	    else echo "MISSING notebooks/$$nb.ipynb — run 'make page-sync page-run' first"; exit 1; fi; \
+	done
+	@echo "staged worked_examples/SPICE_MASCS_{VIRS,UVVS}.ipynb"
+
+## Render the Quarto site into docs/ (index.html, virs.html, uvvs.html, cli.html,
+## worked_examples/, reference/, search.json, site_libs/).
+## No leading dash: a failed render used to be swallowed and left a wiped docs/ behind.
+## QUARTO_SHARE_PATH: the conda-forge launcher resolves its share tree one level too
+## high ($(PREFIX)/share instead of $(PREFIX)/share/quarto), which breaks the pandoc
+## lua filters ("module 'readqmd' not found") and wipes docs/ on the way out. Set it
+## only for that layout; a correctly packaged quarto is unaffected.
+docs-render: page-stage
 	$(PYTHON_INTERPRETER) -m quartodoc build >/dev/null
-	-quarto render
+	@qsp="$$(readlink -f "$$(command -v quarto)")"; root="$$(dirname "$$(dirname "$$qsp")")"; \
+	  if [ ! -f "$$root/share/version" ] && [ -f "$$root/share/quarto/version" ]; then \
+	    export QUARTO_SHARE_PATH="$$root/share/quarto"; \
+	  fi; \
+	  quarto render
 	@touch docs/.nojekyll
 
-## notebooks/SPICE_MASCS.py is the source, the .ipynb its build product: convert with jupytext.
-## No execution, so it needs neither kernels nor data.
+## The notebooks' .py files are the source, the .ipynb their build product: convert with
+## jupytext. No execution, so it needs neither kernels nor data.
 page-sync:
-	$(PYTHON_INTERPRETER) -m jupytext --to ipynb --output notebooks/SPICE_MASCS.ipynb notebooks/SPICE_MASCS.py
+	$(PYTHON_INTERPRETER) -m jupytext --to ipynb --sync \
+		notebooks/SPICE_MASCS_VIRS.py notebooks/SPICE_MASCS_UVVS.py
 
-## Execute the example notebook in place, capturing outputs into the .ipynb.
-## Needs the PDS granule and the SPICE kernels; add MASCS_DSK=/path/to/mercury_m005.bds to
+## Execute the example notebooks in place, capturing outputs into the .ipynb.
+## Needs the PDS granules and the SPICE kernels; add MASCS_DSK=/path/to/mercury_m005.bds to
 ## the environment to run the DTM comparison too.
 page-run:
-	$(PYTHON_INTERPRETER) -m jupyter nbconvert --to notebook --execute --inplace notebooks/SPICE_MASCS.ipynb
-
-## Stage the executed notebook as index.ipynb at the repo root (gitignored), the
-## Quarto site's source for the landing page (ADR-013). Does not execute, so the
-## page can be refreshed from a committed notebook anywhere; Quarto renders it
-## with code-fold instead of the old nbconvert collapsible template.
-page-html:
-	@cp notebooks/SPICE_MASCS.ipynb index.ipynb
-	@echo "staged index.ipynb ($$(du -h index.ipynb | cut -f1))"
+	$(PYTHON_INTERPRETER) -m jupyter nbconvert --to notebook --execute --inplace \
+		notebooks/SPICE_MASCS_VIRS.ipynb
+	$(PYTHON_INTERPRETER) -m jupyter nbconvert --to notebook --execute --inplace \
+		notebooks/SPICE_MASCS_UVVS.ipynb
 
 #################################################################################
 # PROJECT RULES                                                                 #

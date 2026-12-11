@@ -1,0 +1,232 @@
+---
+title: "MESSENGER MASCS geometry, recomputed"
+subtitle: "msgmascsgeo — footprints, illumination and local time for VIRS and UVVS, on terrain"
+format:
+  html:
+    anchor-sections: true
+---
+
+::: {.callout-note}
+`msgmascsgeo` recomputes the observation geometry of the **MESSENGER MASCS**
+instrument from SPICE, and checks the result against what the PDS archive
+delivered. It exists because the archived geometry is a *five-point summary of an
+ellipsoid model*, and the questions people ask of the data — what ground did this
+spectrum really integrate, what was the local time, how does the terrain change
+the incidence angle — need more than that.
+:::
+
+## The problem
+
+MASCS flew on NASA's MESSENGER and mapped Mercury's surface reflectance from
+2011 to 2015. Its calibrated and derived data records
+([`messmas_2101`](https://pds-geosciences.wustl.edu/messenger/mess-e_v_h-mascs-3-virs-cdr-caldata-v1/messmas_2101/document/))
+carry, per spectrum, a footprint **centre** plus four edge points, and the three
+photometric angles **at that centre only**. That is a compact description, and it
+is a lossy one:
+
+```
+ what the label stores                what the instrument did
+ ---------------------                ----------------------
+                                       .-''''''''''''''-.
+       c1                              \   the iFOV,      /
+        ^            centre             |   swept over    |
+        |             +                 |   INT_TIME:     |
+   c3 <-+-> c4                          |   a stadium     |
+        |                               /                \
+        v                              '-..__________..-'
+       c2                                  ^          ^
+   five points -> a diamond                c1         c2
+                                     (the diamond's shoulders cut the corners:
+                                      on the example granule it covers ~60% of
+                                      the area actually illuminated)
+```
+
+Four consequences, and the four things this repository does about them:
+
+| The archive | The consequence | Here |
+|---|---|---|
+| five points per footprint | the shape is a diamond, not the swept field of view | `spicefuncs.sis_footprint()` rebuilds the SIS construction; the union of the iFOV over the integration is computed alongside it |
+| angles at the centre only | a spectrum several km long sits on slopes the centre cannot describe | the field registry evaluates any requested field at any epoch and any point |
+| no local solar time | the best proxy for surface temperature is missing from the product | `local_time` fields (`et2lst`), delivered as `ltime` in decimal hours |
+| geometry on an ellipsoid | topography is invisible: incidence angles are wrong by up to a few degrees | the same run on the ESA **DSK** terrain model from MESSENGER MLA |
+
+The first row is a *fidelity check* — it must reproduce the archive. The last
+three are the *contribution*. Both notebooks run them over one kernel pool, so
+every difference between the two runs is terrain and nothing else.
+
+## The two channels
+
+MASCS is one Cassegrain telescope with two focal-plane pickoffs **0.38 deg apart**
+— so the two channels never see the same ground, and their footprints are built
+differently.
+
+### VIRS: a circle, swept
+
+VIRS is a **fixed spectrograph**: a 0.023 deg circular fiber pickoff, no scan
+mirror. The only motion across the ground is the spacecraft's, so the footprint a
+record describes is that circle *dragged* over the integration time.
+
+![The VIRS footprint at one spectrum: the delivered diamond and the modelled one (left), and the instantaneous circular iFOV at the start and end of the integration with their union, which is the modelled field of view (right).](images/virs_fov_model.png)
+
+The two panels are the same row of the same granule. On the left, the archive's
+five points and the reconstruction from the SIS recipe agree to a few hundred
+metres. On the right, the union of the circle over the integration — a stadium —
+is the field of view, and the diamond on top of it shows what the five-point
+representation gives up at the shoulders.
+
+Details: [the VIRS channel](virs.qmd) ·
+[the worked example](worked_examples/SPICE_MASCS_VIRS.html)
+
+### UVVS: a slit, not swept
+
+UVVS scans with a **grating**, which scans wavelength and not angle. There is no
+scan mirror here either, so each record's footprint is the **instantaneous slit
+rectangle** — 0.04 x 0.05 deg for the surface slit — at the record's epoch. The
+same five columns of the label mean something different: `c1..c4` are the
+physical corners of the slit, not temporal smear endpoints.
+
+![The UVVS surface slit at one wavelength bin: the delivered rectangle against the modelled
+one on the ellipsoid (dashed) and on the terrain model (solid), which is the one that lands
+on it (left), and the slit at the two ends of the 132 ms co-add window with their union
+(right), which is 13% larger than the slit and is *not* what the product
+stores.](images/uvvs_fov_model.png)
+
+The contrast with the VIRS figure is the point. The UVVS record stores the
+**instantaneous** slit: the spacecraft does move during the co-add window, so a union
+over it exists and is 13% bigger, but that is not what the five points describe. The
+fidelity question is therefore a pure pointing question. And the answer to it is
+sharper than for VIRS: on the bundled granule the model reproduces the delivered slit
+to **0.033 km mean** on the terrain model, against 0.779 km on the ellipsoid. Twenty-five
+times better — which says the UVVS surface product was *itself* computed against a
+terrain model, exactly as its interface document states, while the VIRS one was not. For
+this channel the terrain run is the reproduction, and the ellipsoid is the deviation.
+
+Details: [the UVVS surface channel](uvvs.qmd) ·
+[the worked example](worked_examples/SPICE_MASCS_UVVS.html)
+
+## Install
+
+The package is installed from this repository (it is not on PyPI):
+
+```bash
+conda create -n msgmascs python=3.12        # or any env with the geo stack
+conda activate msgmascs
+pip install -r requirements.txt
+make install_develop                        # pip install --editable .
+msgmascsgeo --help
+```
+
+`msgmascsgeo` is a command and an importable package; both need the same
+environment. The editable install is what the notebooks assume.
+
+### Kernels
+
+Geometry needs SPICE kernels. `fetch-kernels` resolves a metakernel, downloads
+what is missing (~950 MB for the minimal set, not the 45 GB archive) and records
+a manifest:
+
+```bash
+msgmascsgeo fetch-kernels --metakernel data/raw/spice_kernels/NASA/msgr_2011_v10_110812_110812.tm
+```
+
+The **terrain model is not on the NASA archive** and can never be downloaded from
+it: clone it with `data/raw/spice_kernels/clone_ESA_DSK.sh`, or point `MASCS_DSK`
+at a `.bds` you already have. Without it everything still runs, on the ellipsoid,
+and says so.
+
+```
+NASA archive (fetch-kernels)          ESA SPICE Service (clone / MASCS_DSK)
+  spk  ephemerides                      dsk/planets/mercury_m005_mes_v01.bds
+  ck   attitude                            MLA topography, 7 px/deg
+  fk   frames   lsk  leapseconds
+  ik   MASCS instrument                     \____ the only source of run B
+  sclk clock     pck shape
+```
+
+## Use it
+
+### Three commands
+
+The whole pipeline, from a tree of PDS labels to a table of geometry:
+
+```bash
+# 1. kernels (above)
+# 2. one row per spectrum, kernel-free: the time tags of every label in a tree
+msgmascsgeo time-extract --root /path/to/messmas_2101/data/ddr \
+    --glob 'virsvd*.lbl' --label-dir /path/to/messmas_2101/label \
+    --columns INT_TIME --columns SPECTRUM_UTC_TIME \
+    --output times.parquet
+
+# 3. geometry: one row per timestamp, every field the library computes
+msgmascsgeo compute --times times.parquet \
+    --metakernel /path/to/msgr_2011_v10.tm --surface dsk \
+    --output geometry.parquet
+```
+
+`time-extract` reads PDS3 fixed-width labels without SPICE; `compute` accepts its
+output unchanged, or a `.lbl` directly. Every run writes a JSON manifest beside
+its artifact, and `--replay` prints the command that produced it.
+
+Verb by verb: [the CLI page](cli.qmd) · every parameter: `msgmascsgeo show-defaults`
+
+### As a library
+
+```python
+from msgmascsgeo import fields, spicefuncs
+
+plan = fields.plan_fields(['geometry', 'illumination', 'local_time'])
+row = fields.evaluate_fields(plan, et=et, method='DSK/UNPRIORITIZED/SURFACES = "199"',
+                             target='MERCURY', target_frame='IAU_MERCURY',
+                             aberration_correction='LT+S', observer='MESSENGER',
+                             sensor_frame='MSGR_MASCS_VIRS', radii=radii,
+                             tarid=tarid, vector=bsight)
+```
+
+The field registry is the design decision behind that call: naming the fields you
+want compiles to the minimal set of SPICE primitives, so a geometry-only run does
+not pay for `illumf` (ADR-003).
+
+API reference: [reference/index.qmd](reference/index.qmd)
+
+### As notebooks
+
+Two worked examples, one per channel, each running the ellipsoid reproduction and
+the terrain update on a bundled granule, and each writing GeoJSON layers you can
+drop into QGIS:
+
+* [VIRS — recomputing the observation geometry](worked_examples/SPICE_MASCS_VIRS.html)
+* [UVVS — recomputing the surface observation geometry](worked_examples/SPICE_MASCS_UVVS.html)
+
+## What is here
+
+```
+msgmascsgeo/
+  ├── spicefuncs.py   sincpt/sis_footprint/spectrum_et: the SPICE layer
+  ├── fields.py       the field registry: names -> minimal primitive set (ADR-003)
+  ├── input.py        the ADR-004 input contract: what a row must carry
+  ├── pds.py          PDS3 fixed-width label reader, kernel-free (ADR-012)
+  ├── kernels.py      metakernel parsing, resolution, download (ADR-008)
+  ├── uvvs.py         the UVVS surface slit: read, model, compare (ADR-014)
+  ├── pipeline.py     chunked execution (ADR-005/006)
+  └── cli.py          fetch-kernels / lbl-inspect / time-extract / compute
+notebooks/            the two worked examples (the .py is the source, jupytext)
+.ai/                  the project's own spec: constraints, decisions, status
+```
+
+The design record lives in [`.ai/decisions/`](https://github.com/mariodamore/MESSENGER-MASCS-VIRS-geometry-calculator/tree/main/.ai/decisions)
+— fourteen ADRs, from the two-layer geometry strategy to the UVVS slit model.
+Current state of everything:
+[`.ai/03_CURRENT_STATUS.md`](https://github.com/mariodamore/MESSENGER-MASCS-VIRS-geometry-calculator/blob/main/.ai/03_CURRENT_STATUS.md).
+
+## Provenance
+
+* Presented at **LPSC 2023**, abstract
+  [#2048](https://www.hou.usra.edu/meetings/lpsc2023/pdf/2048.pdf):
+  D'Amore, Helbert, Maturilli, Domingue — *MESSENGER MASCS VIRS Updated Geometry*.
+* Software citation: [DOI 10.5281/zenodo.7778374](https://doi.org/10.5281/zenodo.7778374).
+* Data: [MESSENGER MASCS VIRS CDR/DDR/DAP, `messmas_2101`](https://pds-geosciences.wustl.edu/messenger/mess-e_v_h-mascs-3-virs-cdr-caldata-v1/messmas_2101/document/)
+  at the PDS Geosciences Node — the source of every document cited on the
+  [VIRS](virs.qmd) and [UVVS](uvvs.qmd) pages.
+* Terrain: MESSENGER MLA topography as an ESA DSK terrain model (7 px/deg), from
+  the USGS [Mercury MESSENGER Global DEM 665 m v2](https://astrogeology.usgs.gov/search/map/Mercury/Topography/MESSENGER/Mercury_Messenger_USGS_DEM_Global_665m_v2),
+  processed by the ESA SPICE Service.
