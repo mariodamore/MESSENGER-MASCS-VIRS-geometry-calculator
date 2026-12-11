@@ -6,6 +6,9 @@ format:
     anchor-sections: true
 ---
 
+
+![logo](images/icon-256.png)
+
 ::: {.callout-note}
 `msgmascsgeo` recomputes the observation geometry of the **MESSENGER MASCS**
 instrument from SPICE, and checks the result against what the PDS archive

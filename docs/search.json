@@ -440,7 +440,7 @@
     "href": "index.html",
     "title": "MESSENGER MASCS geometry, recomputed",
     "section": "",
-    "text": "Note\n\n\n\nmsgmascsgeo recomputes the observation geometry of the MESSENGER MASCS instrument from SPICE, and checks the result against what the PDS archive delivered. It exists because the archived geometry is a five-point summary of an ellipsoid model, and the questions people ask of the data — what ground did this spectrum really integrate, what was the local time, how does the terrain change the incidence angle — need more than that.",
+    "text": "logo",
     "crumbs": [
       "Home",
       "MESSENGER MASCS geometry, recomputed"

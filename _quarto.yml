@@ -36,7 +36,7 @@ website:
   navbar:
     background: primary
     search: true
-    logo: images/icon-128.png
+    logo: images/icon-64.png
     left:
       - href: index.qmd
         text: Home
