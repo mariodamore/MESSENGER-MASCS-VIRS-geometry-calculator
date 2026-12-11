@@ -7,7 +7,7 @@ format:
 ---
 
 
-![logo](images/icon-256.png)
+![](images/icon-256.png)
 
 ::: {.callout-note}
 `msgmascsgeo` recomputes the observation geometry of the **MESSENGER MASCS**
