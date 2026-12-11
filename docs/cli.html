@@ -317,6 +317,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span class="menu-text">Home</span></a>
   </li>  
   <li class="nav-item">
+    <a class="nav-link" href="./virs.html"> 
+<span class="menu-text">VIRS</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./uvvs.html"> 
+<span class="menu-text">UVVS</span></a>
+  </li>  
+  <li class="nav-item">
     <a class="nav-link" href="./cli.html"> 
 <span class="menu-text">CLI</span></a>
   </li>  
@@ -352,9 +360,49 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
         <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">MESSENGER MASCS geometry, recomputed</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">The two channels</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./virs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">The VIRS channel</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./uvvs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">The UVVS surface channel</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">Worked examples</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./worked_examples/SPICE_MASCS_VIRS.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">MESSENGER MASCS / VIRS — recomputing the observation geometry</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./worked_examples/SPICE_MASCS_UVVS.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">MESSENGER MASCS / UVVS — recomputing the surface observation geometry</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
         <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./cli.html" class="sidebar-item-text sidebar-link active">
@@ -403,7 +451,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p>The landing page of this site is the worked example, <a href="index.html">recomputed observation geometry</a>, rendered from <code>notebooks/SPICE_MASCS.ipynb</code> by <code>make page</code> (ADR-009, ADR-013). This site adds the internals: the <a href="./reference/index.html">API reference</a> documents the <code>msgmascsgeo</code> package — SPICE geometry, kernel resolution, the PDS3 label reader and the run manifest — and this page documents the CLI verb by verb. Every command writes a JSON run manifest beside its artifact (ADR-008), so each result can be traced back to the exact inputs and options that produced it.</p>
+<p>The <a href="./index.html">landing page</a> states the problem and shows the three commands that turn a granule into geometry; the <a href="./virs.html">VIRS</a> and <a href="./uvvs.html">UVVS</a> pages document the two channels and the footprint models behind them. This site adds the internals: the <a href="./reference/index.html">API reference</a> documents the <code>msgmascsgeo</code> package — SPICE geometry, kernel resolution, the PDS3 label reader and the run manifest — and this page documents the CLI verb by verb. Every command writes a JSON run manifest beside its artifact (ADR-008), so each result can be traced back to the exact inputs and options that produced it.</p>
 <pre><code>msgmascsgeo fetch-kernels   # resolve + download the kernel set (ADR-008)
 msgmascsgeo show-defaults   # print the computed geometry defaults
 msgmascsgeo lbl-inspect     # schema / sample of a PDS3 label (ADR-012)
@@ -446,11 +494,11 @@ msgmascsgeo compute         # times file + metakernel → geometry rows (ADR-011
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">msgmascsgeo</span> show-defaults</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">msgmascsgeo</span> show-defaults <span class="at">--format</span> json</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>The table form looks like:</p>
-<pre><code>sensor                 'MSGR_MASCS_VIRS'                             notebooks/SPICE_MASCS.py
-target_frame           'IAU_MERCURY'                                 notebooks/SPICE_MASCS.py
-aberration_correction  'LT+S'              notebooks/SPICE_MASCS.py and msgmascsgeo/spicefuncs.py
-surface_method         'DSK/UNPRIORITIZED/SURFACES = "199"'          notebooks/SPICE_MASCS.py
-fov_steps              120                 notebooks/SPICE_MASCS.py (steps = 12*10)</code></pre>
+<pre><code>sensor                 'MSGR_MASCS_VIRS'                             notebooks/SPICE_MASCS_VIRS.py
+target_frame           'IAU_MERCURY'                                 notebooks/SPICE_MASCS_VIRS.py
+aberration_correction  'LT+S'              notebooks/SPICE_MASCS_VIRS.py and msgmascsgeo/spicefuncs.py
+surface_method         'DSK/UNPRIORITIZED/SURFACES = "199"'          notebooks/SPICE_MASCS_VIRS.py
+fov_steps              120                 notebooks/SPICE_MASCS_VIRS.py (steps = 12*10)</code></pre>
 <p>Values marked <em>resolved at runtime</em> (<code>sensor_frame</code> via <code>spiceypy.getfov</code>, <code>radii</code> via <code>spiceypy.bodvrd</code>) cannot have static defaults. The JSON form is the same registry machine-readable, ready to feed a <code>compute</code> run.</p>
 </section>
 <section id="msgmascsgeo-lbl-inspect" class="level2">
@@ -499,11 +547,11 @@ fov_steps              120                 notebooks/SPICE_MASCS.py (steps = 12*
 </section>
 <section id="msgmascsgeo-compute" class="level2">
 <h2 class="anchored" data-anchor-id="msgmascsgeo-compute"><code>msgmascsgeo compute</code></h2>
-<p>Batch geometry (ADR-011): one geometry row per input timestamp. <code>--times</code> accepts csv/parquet/txt or a MASCS <code>.lbl</code> directly — the <code>time-extract</code> output feeds in unchanged, and a <code>.lbl</code> input converts its <code>SPECTRUM_MET</code>/<code>SPECTRUM_SUBSECONDS</code> through the loaded SCLK. The output format follows its extension among csv/parquet/json/geojson; requested field groups map to the minimal SPICE primitive set (ADR-003), and a per-row miss becomes <code>hit=False</code> with nulls, never an abort. A JSON manifest with every parameter including defaults lands beside the output; <code>--manifest replay</code> prints the ready-to-run argv.</p>
+<p>Batch geometry (ADR-011): one geometry row per input timestamp. <code>--times</code> accepts csv/parquet/txt or a MASCS <code>.lbl</code> directly — the <code>time-extract</code> output feeds in unchanged, and a <code>.lbl</code> input converts its <code>SPECTRUM_MET</code>/<code>SPECTRUM_SUBSECONDS</code> through the loaded SCLK. The output format follows its extension among csv/parquet/json/geojson/.geo.parquet; requested field groups map to the minimal SPICE primitive set (ADR-003), and a per-row miss becomes <code>hit=False</code> with nulls, never an abort. A JSON manifest with every parameter including defaults lands beside the output; <code>--manifest replay</code> prints the ready-to-run argv.</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># the time-extract output, geometry for all field groups</span></span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="ex">msgmascsgeo</span> compute <span class="at">--times</span> times.parquet <span class="dt">\</span></span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">--metakernel</span> /path/to/msgr_2013_v06.tm <span class="dt">\</span></span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">--output</span> geometry.parquet</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">--output</span> geometry.geo.parquet</span>
 <span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="co"># a MASCS label directly, DSK terrain from an explicit file</span></span>
 <span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="ex">msgmascsgeo</span> compute <span class="at">--times</span> virsvd_orb_11224_214005.lbl <span class="dt">\</span></span>
@@ -515,7 +563,7 @@ fov_steps              120                 notebooks/SPICE_MASCS.py (steps = 12*
 <li><code>--label-dir DIR</code> — when <code>--times</code> is a <code>.lbl</code>: extra directory to search for its <code>^STRUCTURE</code> <code>.fmt</code> file, tried before the label’s own directory.</li>
 <li><code>--metakernel PATH</code> — required; the pool furnishing the run.</li>
 <li><code>--dsk PATH</code> — ESA terrain model <code>.bds</code> to add (writes a derived metakernel; never modifies the source).</li>
-<li><code>--output FILE</code> — destination; csv/parquet/json/geojson by extension.</li>
+<li><code>--output FILE</code> — destination; csv/parquet/json/geojson/.geo.parquet by extension. <code>.geo.parquet</code> is GeoParquet — the modelled swept FOV polygon as the <code>geometry</code> column (diamond, then centre point, as fallbacks), antimeridian-split at ±180, provenance in the schema metadata. The double extension is deliberate: GDAL and QGIS open a <code>.parquet</code> that carries GeoParquet metadata and do not recognise <code>.geoparquet</code> (still accepted, with <code>.gpq</code>).</li>
 <li><code>--fields FIELD</code> (repeatable) — field groups to compute; the default is all of them. Fewer fields, fewer primitives — a compute-cost knob.</li>
 <li><code>--surface dsk|ellipsoid</code> — surface model; <code>ellipsoid</code> warns on analysis runs (the constraint is DTM-corrected geometry, per <code>00_CONSTRAINTS.md</code>) and <code>--purpose reproduction</code> exempts reproduction runs from the warning.</li>
 <li><code>--executor serial|process|dask</code>, <code>--chunk-size N|auto</code> — execution backend and chunking (ADR-005); chunks are deterministic, independent of worker count.</li>

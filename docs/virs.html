@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="What the MASCS/VIRS CDR and DDR products actually describe: the time tags, the instantaneous field of view, the five delivered footprint points, and the SIS construction this repository reproduces.">
+
+<title>The VIRS channel – msgmascsgeo</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./images/favicon.ico" rel="icon">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-adc0c144e69b66e8aedac4af4a82cfaf.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-ad80a589dae9c66f37ac7d3fb5f4becf.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+
+<meta property="og:title" content="The VIRS channel – msgmascsgeo">
+<meta property="og:description" content="What the MASCS/VIRS CDR and DDR products actually describe: the time tags, the instantaneous field of view, the five delivered footprint points, and the SIS construction this repository reproduces.">
+<meta property="og:image" content="images/virs_fov_model.png">
+<meta property="og:site_name" content="msgmascsgeo">
+<meta name="twitter:title" content="The VIRS channel – msgmascsgeo">
+<meta name="twitter:description" content="What the MASCS/VIRS CDR and DDR products actually describe: the time tags, the instantaneous field of view, the five delivered footprint points, and the SIS construction this repository reproduces.">
+<meta name="twitter:image" content="images/virs_fov_model.png">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+
+<body class="nav-sidebar floating nav-fixed quarto-dark"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = true;
+    const darkModeDefault = authorPrefersDark;
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a href="./index.html" class="navbar-brand navbar-brand-logo">
+    <img src="./images/icon-128.png" alt="" class="navbar-logo light-content">
+    <img src="./images/icon-128.png" alt="" class="navbar-logo dark-content">
+    </a>
+    <a class="navbar-brand" href="./index.html">
+    <span class="navbar-title">msgmascsgeo</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link active" href="./index.html" aria-current="page"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./virs.html"> 
+<span class="menu-text">VIRS</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./uvvs.html"> 
+<span class="menu-text">UVVS</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./cli.html"> 
+<span class="menu-text">CLI</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./reference/index.html"> 
+<span class="menu-text">API</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode" aria-label="Toggle dark mode"><i class="bi"></i></button>
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <nav class="quarto-secondary-nav" aria-label="Toolbar">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./virs.html">The two channels</a></li><li class="breadcrumb-item"><a href="./virs.html">The VIRS channel</a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-full page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Section">
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">MESSENGER MASCS geometry, recomputed</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">The two channels</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./virs.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">The VIRS channel</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./uvvs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">The UVVS surface channel</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">Worked examples</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./worked_examples/SPICE_MASCS_VIRS.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">MESSENGER MASCS / VIRS — recomputing the observation geometry</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./worked_examples/SPICE_MASCS_UVVS.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">MESSENGER MASCS / UVVS — recomputing the surface observation geometry</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./cli.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Command-line interface</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#the-documents-behind-this-page" id="toc-the-documents-behind-this-page" class="nav-link active" data-scroll-target="#the-documents-behind-this-page">The documents behind this page</a></li>
+  <li><a href="#what-virs-is" id="toc-what-virs-is" class="nav-link" data-scroll-target="#what-virs-is">What VIRS is</a></li>
+  <li><a href="#the-time-base" id="toc-the-time-base" class="nav-link" data-scroll-target="#the-time-base">The time base</a></li>
+  <li><a href="#the-five-delivered-points" id="toc-the-five-delivered-points" class="nav-link" data-scroll-target="#the-five-delivered-points">The five delivered points</a></li>
+  <li><a href="#the-construction-this-repository-reproduces" id="toc-the-construction-this-repository-reproduces" class="nav-link" data-scroll-target="#the-construction-this-repository-reproduces">The construction this repository reproduces</a></li>
+  <li><a href="#boresight-and-spice-frame" id="toc-boresight-and-spice-frame" class="nav-link" data-scroll-target="#boresight-and-spice-frame">Boresight and SPICE frame</a></li>
+  <li><a href="#products-modes-and-units" id="toc-products-modes-and-units" class="nav-link" data-scroll-target="#products-modes-and-units">Products, modes and units</a></li>
+  <li><a href="#ambiguities-and-gaps" id="toc-ambiguities-and-gaps" class="nav-link" data-scroll-target="#ambiguities-and-gaps">Ambiguities and gaps</a></li>
+  <li><a href="#the-minimal-facts-the-implementation-reads" id="toc-the-minimal-facts-the-implementation-reads" class="nav-link" data-scroll-target="#the-minimal-facts-the-implementation-reads">The minimal facts the implementation reads</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/mariodamore/MESSENGER-MASCS-VIRS-geometry-calculator/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content column-body" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./virs.html">The two channels</a></li><li class="breadcrumb-item"><a href="./virs.html">The VIRS channel</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">The VIRS channel</h1>
+</div>
+
+<div>
+  <div class="description">
+    <p>What the MASCS/VIRS CDR and DDR products actually describe: the time tags, the instantaneous field of view, the five delivered footprint points, and the SIS construction this repository reproduces.</p>
+  </div>
+</div>
+
+
+<div class="quarto-title-meta column-body">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Note
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>This page is the working documentation of the <strong>VIRS</strong> channel: what the archive says, section by section, and where this repository implements it. The <a href="./uvvs.html">UVVS page</a> is its twin. The <a href="worked_examples/SPICE_MASCS_VIRS.html">worked example</a> runs every number quoted here against a real granule.</p>
+</div>
+</div>
+<section id="the-documents-behind-this-page" class="level2">
+<h2 class="anchored" data-anchor-id="the-documents-behind-this-page">The documents behind this page</h2>
+<p>Every claim on this page comes from the MASCS document set published with the PDS volume <code>messmas_2101</code>. Section numbers below refer to those files.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Document</th>
+<th>Cited as</th>
+<th>Contents used here</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><a href="https://pds-geosciences.wustl.edu/messenger/mess-e_v_h-mascs-3-virs-cdr-caldata-v1/messmas_2101/document/virs_cdr_ddr_dap_sis.pdf">MESSENGER MASCS VIRS Calibrated Data Record, Derived Data Record, and Derived Analysis Product Software Interface Specification</a></td>
+<td><code>virs_cdr_ddr_dap_sis</code></td>
+<td>time tags (sec.&nbsp;6.3.1.1–6.3.1.2), geometry conventions and Fig. 4 (sec.&nbsp;5.4.3, 6.3), product hierarchy (sec.&nbsp;5.2)</td>
+</tr>
+<tr class="even">
+<td><a href="https://pds-geosciences.wustl.edu/messenger/mess-e_v_h-mascs-3-virs-cdr-caldata-v1/messmas_2101/document/virs_cdr_ddr_dap_sis.txt">same, ASCII text</a></td>
+<td></td>
+<td>greppable text of the SIS</td>
+</tr>
+<tr class="odd">
+<td><a href="https://pds-geosciences.wustl.edu/messenger/mess-e_v_h-mascs-3-virs-cdr-caldata-v1/messmas_2101/document/mascs_cal_rpt.pdf">MESSENGER MASCS Instrument Calibration Report</a></td>
+<td><code>mascs_cal_rpt</code></td>
+<td>aperture and iFOV (sec.&nbsp;4.2), boresight and SPICE frames (sec.&nbsp;6.1–6.2)</td>
+</tr>
+<tr class="even">
+<td><a href="https://pds-geosciences.wustl.edu/messenger/mess-e_v_h-mascs-3-virs-cdr-caldata-v1/messmas_2101/document/virs_tutorial.pdf">VIRS Tutorial</a></td>
+<td><code>virs_tutorial</code></td>
+<td>instrument operation, shutter and darks (sec.&nbsp;4.5)</td>
+</tr>
+<tr class="odd">
+<td><a href="https://pds-geosciences.wustl.edu/messenger/mess-e_v_h-mascs-3-virs-cdr-caldata-v1/messmas_2101/document/virs_cdr2ddr.txt">VIRS CDR to DDR procedures</a></td>
+<td><code>virs_cdr2ddr</code></td>
+<td>the reduction that produces the delivered geometry</td>
+</tr>
+<tr class="even">
+<td><a href="https://pds-geosciences.wustl.edu/messenger/mess-e_v_h-mascs-3-virs-cdr-caldata-v1/messmas_2101/document/virs_calibration_changes_pds9.pdf">VIRS calibration changes, PDS release 9</a></td>
+<td><code>virs_calibration_changes_pds9</code></td>
+<td>dark-current model</td>
+</tr>
+<tr class="odd">
+<td><a href="https://pds-geosciences.wustl.edu/messenger/mess-e_v_h-mascs-3-virs-cdr-caldata-v1/messmas_2101/document/virs_calibration_changes_pds11.pdf">VIRS calibration changes, PDS release 11</a></td>
+<td><code>virs_calibration_changes_pds11</code></td>
+<td>the Sept 2011 VIS wavelength shift</td>
+</tr>
+<tr class="even">
+<td><a href="https://pds-geosciences.wustl.edu/messenger/mess-e_v_h-mascs-3-virs-cdr-caldata-v1/messmas_2101/document/uvvs_virs_combined_ddr_spec.pdf">MASCS UVVS+VIRS Combined DDR Specification</a></td>
+<td><code>uvvs_virs_combined_ddr_spec</code></td>
+<td>the joint product that pairs the two channels</td>
+</tr>
+</tbody>
+</table>
+<p>The instrument paper behind all of them is <strong>McClintock &amp; Stewart (2000)</strong>, <em>MASCS: The MESSENGER Ultraviolet and Visible Spectrometer</em>, <a href="https://doi.org/10.1006/icar.2000.6376">Icarus 146, 11</a>.</p>
+<p>The extraction these sections were distilled from is kept in the repository at <code>.ai/extra/VIRS_CDRSIS-FOV_model_instructions.md</code> (with the original RAG prompt), and the reproduction history in <code>.ai/extra/UPDATE-FOV-REPRODUCTION.md</code>.</p>
+</section>
+<section id="what-virs-is" class="level2">
+<h2 class="anchored" data-anchor-id="what-virs-is">What VIRS is</h2>
+<p>MASCS is one Cassegrain telescope feeding two spectrographs. VIRS — the Visible and Infrared Spectrograph — takes the light that the UVVS slit does not:</p>
+<pre><code>        Mercury
+           |
+           v
+     +-----------+
+     | Cassegrain|   one 21.6 cm telescope, one boresight to within 0.4 deg
+     |  telescope|
+     +-----+-----+
+           |  focal plane:  circular 0.1 mm fiber (VIRS)   0.38 deg from
+           |                                               the UVVS slit
+           v
+   +---------------+   fused-silica fiber bundle   +-----------------+
+   |  VIRS spectro-|------------------------------&gt;|  concave holographic
+   |  graph (fixed)|                               |  grating + dichroic
+   +---------------+                               +--------+--------+
+                                                            |
+                                              +-------------+-------------+
+                                              | VIS  300-1050 nm          |
+                                              |  512 px Si, 2.5 nm/px     |
+                                              | NIR  850-1450 nm          |
+                                              |  256 px InGaAs, 2.33 nm/px|
+                                              +---------------------------+</code></pre>
+<p>Two properties decide the geometry:</p>
+<ul>
+<li><strong>The iFOV is a circle of 0.023 deg diameter</strong> (<code>mascs_cal_rpt</code> sec.&nbsp;4.2, 6.2.2; <code>virs_cdr_ddr_dap_sis</code> Table 1) — the 0.1 mm circular fiber pickoff in the telescope focal plane, 0.40142 mrad.</li>
+<li><strong>There is no scan mirror and no scanning grating</strong> (<code>mascs_cal_rpt</code> sec.&nbsp;4.2; <code>virs_tutorial</code> sec.&nbsp;4.5.1). VIRS is a <em>fixed</em> spectrograph: both detectors read every channel at once, and the only motion across the ground is the spacecraft’s. An Aeroflex stepper motor swings a shutter arm in front of the fiber for interleaved darks (<code>DARK_FREQ</code>), which moves no field of view.</li>
+</ul>
+<p>So the ground a VIRS record covers is <em>the circle, dragged</em>. Everything below is a consequence of that one sentence.</p>
+</section>
+<section id="the-time-base" class="level2">
+<h2 class="anchored" data-anchor-id="the-time-base">The time base</h2>
+<p><code>virs_cdr_ddr_dap_sis</code> sec.&nbsp;6.3.1.1 defines the tags, all of them derived from the packet’s own clock:</p>
+<pre><code>SC_TIME                 integer MET seconds of the first integration in a packet
+PACKET_SUBSECONDS       subsecond of packet start, in units of 5 ms  (10 -&gt; 50 ms)
+SPECTRUM_NUMBER         0-based index of the spectrum within the sequence
+PERIOD                  start-to-start interval of consecutive integrations,
+                        in units of 0.05 s,  and  PERIOD = INT_TIME + 5
+INT_TIME                integration duration, in units of 0.05 s
+MET_PARTITION           spacecraft clock partition: 1 before 2013-01-08, 2 after</code></pre>
+<pre><code>SPECTRUM_MET        = SC_TIME + floor(SPECTRUM_NUMBER * PERIOD * 0.050)
+SPECTRUM_SUBSECONDS = (PACKET_SUBSECONDS + SPECTRUM_NUMBER * PERIOD * 50) mod 1000
+
+t_start = SPECTRUM_MET + SPECTRUM_SUBSECONDS / 1000.0        [s, MET]
+T       = INT_TIME * 0.050                                   [s]</code></pre>
+<p><code>SPECTRUM_UTC_TIME</code> is <code>YYDOYTHH:MM:SS.00</code> translated from <code>t_start</code> with SPICE (sec.&nbsp;6.3.1.2) — one-second resolution, so it is for humans; MET is the time base.</p>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>Two traps that silently displace every footprint
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><strong>Units.</strong> <code>SPECTRUM_SUBSECONDS</code> is in <strong>milliseconds</strong>, but the MESSENGER SCLK definition counts <strong>microseconds</strong> in field 2 (<code>SCLK01_MODULI = (2^28, 1e6)</code> in <code>messenger_2548.tsc</code>). Writing the millisecond value after the decimal point truncates the tag to at most 1 ms and shifts the footprint by up to half a sweep. <code>msgmascsgeo.spicefuncs.spectrum_et()</code> builds the SCLK string correctly.</p>
+<p><strong>Partition.</strong> The 2013-01-08 clock reset set MET back to 1000 and started partition 2. Decoding a pre-reset granule against partition 2 does not raise: it returns epochs from the other side of the reset. The partition must come from the label’s <code>SPACECRAFT_CLOCK_START_COUNT</code> — <code>msgmascsgeo.input.sclk_partition()</code> reads it.</p>
+</div>
+</div>
+<p><code>INT_TIME</code> is in 0.05 s units, and the mandatory overhead between integrations is 5 units = 0.250 s, hence <code>PERIOD = INT_TIME + 5</code>. Code that assumes <code>INT_TIME</code> is in seconds is wrong by a factor of 20; the ADR-004 input contract reads <code>INT_TIME</code> from the data and multiplies by 0.05.</p>
+</section>
+<section id="the-five-delivered-points" class="level2">
+<h2 class="anchored" data-anchor-id="the-five-delivered-points">The five delivered points</h2>
+<p>The DDR stores the footprint as five points, <code>TARGET_LATITUDE_SET</code> and <code>TARGET_LONGITUDE_SET</code>, ordered <code>(centre, c1, c2, c3, c4)</code> (<code>virs_cdr_ddr_dap_sis</code> sec.&nbsp;6.3.1.3):</p>
+<pre><code>                                   c1  uprange / leading edge
+          north                      |   the iFOV centre at t_start + T
+            ^                        |
+            |                    .-''''''-.        &lt;- what the iFOV actually
+            |                .-''    |     `-.        swept over T: a stadium
+            |             .'         |         `.
+     c3  ----+-------------&gt;  centre  &lt;-------------+----  c4
+     port    |    (t_mid)   +         |   starboard      |
+   (t_mid)   |              |         |    (t_mid)       |
+            `-.            .`       .'
+               `-.       .'      .-'
+                  `'---'-'----'-'
+                                   |
+                                   c2  downrange / trailing edge
+                                      the iFOV centre at t_start
+                                                --&gt; east / along track</code></pre>
+<p>and the three scalars that describe the same shape:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>Definition (<code>virs_cdr_ddr_dap_sis</code> sec.&nbsp;6.3.1.3)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>ALONG_TRACK_FOOTPRINT_SIZE</code></td>
+<td>smear length along the spacecraft ground track over the integration <code>T</code>, metres</td>
+</tr>
+<tr class="even">
+<td><code>ACROSS_TRACK_FOOTPRINT_SIZE</code></td>
+<td>instantaneous across-track width at the integration midpoint, metres</td>
+</tr>
+<tr class="odd">
+<td><code>FOOTPRINT_AZIMUTH</code></td>
+<td>smear orientation relative to the N-S line, degrees (0 = north, ±180 = south)</td>
+</tr>
+</tbody>
+</table>
+<p>The corner meanings (sec.&nbsp;5.4.3):</p>
+<ul>
+<li><code>c1</code> — <strong>uprange / leading</strong> edge of the smear, at <code>t_mid + T/2 = t_start + T</code></li>
+<li><code>c2</code> — <strong>downrange / trailing</strong> edge, at <code>t_mid - T/2 = t_start</code></li>
+<li><code>c3</code> — <strong>port</strong> edge (left of the ground track) at <code>t_mid</code></li>
+<li><code>c4</code> — <strong>starboard</strong> edge (right of the ground track) at <code>t_mid</code></li>
+</ul>
+<p>Undefined geometry is <code>MISSING_CONSTANT = -1.E32</code>, invalid is <code>INVALID_CONSTANT = 1.E32</code>.</p>
+<div class="callout callout-style-default callout-important callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>Five points draw a diamond, and the FOV is not a diamond
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Because the LBL stores five points, the delivered polygon is the diamond <code>c1, c3, c2, c4</code> — walking the corners without crossing yourself means the order <strong>c1, c3, c2, c4</strong>, not the stored order (Fig. 4 of the SIS). What the instrument illuminated is the <strong>union of the circular iFOV over <code>INT_TIME</code></strong>: a stadium that shares the diamond’s centre, both extents and its bounding box, and bulges <em>outside</em> the diamond at the four shoulders. On the example granule the diamond covers ~60% of the swept area. See <a href="worked_examples/SPICE_MASCS_VIRS.html">the worked example</a> for the figure.</p>
+</div>
+</div>
+</section>
+<section id="the-construction-this-repository-reproduces" class="level2">
+<h2 class="anchored" data-anchor-id="the-construction-this-repository-reproduces">The construction this repository reproduces</h2>
+<p><code>msgmascsgeo.spicefuncs.sis_footprint()</code> implements the SIS recipe verbatim (<code>virs_cdr_ddr_dap_sis</code> sec.&nbsp;5.4.3 and 6.3, Fig. 4):</p>
+<pre><code>centre = boresight(t_start + T/2)                        # the integration midpoint
+c1     = centre + (|sweep| + width)/2 along the sweep    # uprange,  at t_start + T
+c2     = centre - (|sweep| + width)/2 along the sweep    # downrange, at t_start
+c3/c4  = centre +/- width/2 across the sweep             # port / starboard at t_mid
+
+|sweep| = how far the boresight moved during T   (spacecraft attitude + ground track)
+width   = the instantaneous iFOV width, 0.023 deg projected at the intercept</code></pre>
+<pre><code> t_start          t_start + T/2          t_start + T
+    |-------------------|--------------------|
+    ^                   ^                    ^
+    c2 (trail)        centre, c3, c4        c1 (lead)
+    |&lt;---- |sweep| ----&gt;|&lt;---- |sweep| -----&gt;|
+    |&lt;--------- along-track extent = |sweep| + width ---------&gt;|</code></pre>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/virs_fov_model.png" class="img-fluid figure-img"></p>
+<figcaption>The VIRS footprint at one spectrum. Left: the delivered diamond (its five points) and the reconstruction from the recipe above. Right: the instantaneous 0.023 deg circular iFOV at the start and at the end of the integration, and their union — the stadium — which is the modelled field of view. The diamond on top of it is what the five-point representation gives up at the shoulders.</figcaption>
+</figure>
+</div>
+<p>The photometric angles <code>INCIDENCE_ANGLE</code>, <code>EMISSION_ANGLE</code>, <code>PHASE_ANGLE</code> are delivered <strong>at the footprint centre at <code>t_mid</code> only</strong> — which is the other thing worth recomputing, since a footprint several km long sits on terrain whose slope the centre angle cannot describe. <code>SLANT_RANGE_TO_CENTER</code>, <code>SUBSPACECRAFT_LATITUDE/LONGITUDE/ALTITUDE</code> and <code>INSTRUMENT_BORESIGHT_VECTOR_J2</code> complete the delivered geometry set.</p>
+<p>The archive evaluates all of it against the full 3D SPICE ephemeris and attitude, intersecting with the Mercury DEM / reference ellipsoid (sec.&nbsp;5.4.3). This repository’s two runs differ only in that last choice: <code>ELLIPSOID</code> reproduces the archive, <code>DSK/UNPRIORITIZED/SURFACES = "199"</code> is the update the MLA terrain model buys.</p>
+</section>
+<section id="boresight-and-spice-frame" class="level2">
+<h2 class="anchored" data-anchor-id="boresight-and-spice-frame">Boresight and SPICE frame</h2>
+<p><code>mascs_cal_rpt</code> sec.&nbsp;6.1.2 and Table 6.2, verified against <code>msgr_mascs_v100.ti</code>:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<tbody>
+<tr class="odd">
+<td>SPICE frame</td>
+<td><code>MSGR_MASCS_VIRS</code>, NAIF id <strong>-236620</strong>, <code>FIXED</code> to the bus (PLATFORM -236000)</td>
+</tr>
+<tr class="even">
+<td>FOV shape</td>
+<td><code>CIRCLE</code>, 0.023 deg full angle</td>
+</tr>
+<tr class="odd">
+<td>Boresight in spacecraft axes</td>
+<td><code>[X, Y, Z] = [-0.00830, -0.00003, +0.999965]</code> — +0.478 deg in the XZ plane, -0.002 deg in YZ</td>
+</tr>
+<tr class="even">
+<td>Separation from the UVVS surface slit</td>
+<td>0.380 deg along the dispersion direction (-X), 0.029 deg cross-dispersion</td>
+</tr>
+</tbody>
+</table>
+<p>Because the frame is <code>FIXED</code>, there is no pivot kernel and no pointing to interpolate: attitude comes from the CK, position from the SPK, and nothing else moves.</p>
+</section>
+<section id="products-modes-and-units" class="level2">
+<h2 class="anchored" data-anchor-id="products-modes-and-units">Products, modes and units</h2>
+<p><code>virs_cdr_ddr_dap_sis</code> sec.&nbsp;5.2:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Level</th>
+<th>Product</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>EDR</td>
+<td><code>VIRSVIS</code>, <code>VIRSNIR</code>, <code>VIRSHK</code></td>
+<td>raw 16-bit counts per detector pixel</td>
+</tr>
+<tr class="even">
+<td>CDR</td>
+<td><code>VIRSCVIS</code>, <code>VIRSCNIR</code></td>
+<td>dark-subtracted <code>CORRECTED_COUNTS_SPECTRUM_DATA</code> (counts/s) and <code>CALIBRATED_RADIANCE_SPECTRUM_DATA</code> (W m^-2 sr^-1 um^-1)</td>
+</tr>
+<tr class="odd">
+<td>DDR</td>
+<td><code>VIRSDVIS</code>, <code>VIRSDNIR</code></td>
+<td>surface-targeting records only: <code>IOF_SPECTRUM_DATA</code> and photometrically normalised <code>PHOTOM_IOF_SPECTRUM_DATA</code> (unitless <code>I/F</code>)</td>
+</tr>
+<tr class="even">
+<td>DAP</td>
+<td><code>VIRSDAP</code></td>
+<td>500 m/pixel 750 nm global mosaic</td>
+</tr>
+<tr class="odd">
+<td>Combined DDR</td>
+<td><code>UVVSVIRSD</code></td>
+<td>UVVS MUV + VIRS reflectance on one wavelength axis, 210–1450 nm</td>
+</tr>
+</tbody>
+</table>
+<p>Non-surface records, interleaved darks and frozen-shutter records are excluded from the DDRs (sec.&nbsp;5.2.2).</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>VIS (<code>VIRSVC</code> / <code>VIRSVD</code>)</th>
+<th>NIR (<code>VIRSNC</code> / <code>VIRSND</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Detector</td>
+<td>512-element Si photodiode array</td>
+<td>256-element InGaAs array</td>
+</tr>
+<tr class="even">
+<td>Range</td>
+<td>300–1050 nm</td>
+<td>850–1450 nm</td>
+</tr>
+<tr class="odd">
+<td>Dispersion</td>
+<td>2.5 nm/px</td>
+<td>2.33 nm/px</td>
+</tr>
+<tr class="even">
+<td>Resolution</td>
+<td>4.7 nm</td>
+<td>4.7 nm</td>
+</tr>
+<tr class="odd">
+<td>Gain command</td>
+<td>n/a (<code>NIR_GAIN = 999</code>)</td>
+<td>low (0) or high (1)</td>
+</tr>
+<tr class="even">
+<td>Thermal behaviour</td>
+<td>low dark current</td>
+<td>high dark current above ~40 degC</td>
+</tr>
+</tbody>
+</table>
+<p>Calibration history that changes how the data should be read:</p>
+<ul>
+<li><strong>NIR saturation</strong> (PDS release 9): uncooled InGaAs pixels saturate at high orbital temperatures; saturated pixels are <code>NaN</code> / <code>1.E32</code>.</li>
+<li><strong>Dark fitting</strong> (PDS 9): dark current is a temperature-dependent polynomial fitted with SVDFIT; DQI digit N flags records with too few unsaturated darks.</li>
+<li><strong>VIS wavelength shift</strong> (PDS 11): a permanent ~1.1 nm shift in September 2011, tracked on the H-alpha solar line at 656.3 nm; the pipeline carries two wavelength vectors, before and after 2011-09-01.</li>
+<li><strong>Binning</strong>: before 2009-03-16 binned pixels were co-added, on and after that date they were averaged (sec.&nbsp;6.3.1.1).</li>
+</ul>
+</section>
+<section id="ambiguities-and-gaps" class="level2">
+<h2 class="anchored" data-anchor-id="ambiguities-and-gaps">Ambiguities and gaps</h2>
+<p>Recorded so they are not silently assumed away:</p>
+<ul>
+<li><strong>Jitter in the footprint size.</strong> <code>ACROSS_TRACK_FOOTPRINT_SIZE</code> is documented as “accounting for jitter across the surface”, but no analytical jitter formula or threshold appears in the SIS. The model here reproduces the column from the iFOV width alone and matches it to metres, so on the granules tested jitter is not needed to explain it.</li>
+<li><strong>Stray light.</strong> Lab calibration notes stray light below 350 nm in VIS; the per-spectrum subtraction is pipeline code, not a closed-form SIS equation.</li>
+<li><strong>Frozen shutter.</strong> Orbits where the Aeroflex shutter motor failed have no viable dark subtraction; those records exist in the CDRs with error flags and are simply absent from the DDRs.</li>
+</ul>
+</section>
+<section id="the-minimal-facts-the-implementation-reads" class="level2">
+<h2 class="anchored" data-anchor-id="the-minimal-facts-the-implementation-reads">The minimal facts the implementation reads</h2>
+<p>Everything <code>msgmascsgeo</code> needs from a VIRS record:</p>
+<pre><code>SC_TIME                4-byte MSB uint   integer MET seconds
+PACKET_SUBSECONDS      2-byte MSB uint   5 ms units
+INT_TIME               2-byte MSB uint   0.05 s units
+PERIOD                 2-byte MSB uint   = INT_TIME + 5
+SPECTRUM_NUMBER        2-byte MSB uint   0-based
+MET_PARTITION          clock partition: 1 before 2013-01-08, 2 after
+                       (in the DDR: read it from the label's
+                        SPACECRAFT_CLOCK_START_COUNT, not from a column)
+
+t_start = SPECTRUM_MET + SPECTRUM_SUBSECONDS / 1000.0
+T       = INT_TIME * 0.050
+t_mid   = t_start + 0.5 * T          -&gt; centre, c3, c4, the photometric angles
+t_lead  = t_start + T                -&gt; c1
+t_trail = t_start                    -&gt; c2
+
+frame   = MSGR_MASCS_VIRS (-236620), CIRCLE 0.023 deg
+          intersect with sincpt on IAU_MERCURY, or on the DSK terrain model</code></pre>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "Toggle dark mode");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "Toggle dark mode");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+
+
+
+
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/mariodamore/MESSENGER-MASCS-VIRS-geometry-calculator/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></div></div></footer></body></html>

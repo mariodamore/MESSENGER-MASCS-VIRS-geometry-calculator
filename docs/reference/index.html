@@ -280,6 +280,14 @@ ul.task-list li input[type="checkbox"] {
 <span class="menu-text">Home</span></a>
   </li>  
   <li class="nav-item">
+    <a class="nav-link" href="../virs.html"> 
+<span class="menu-text">VIRS</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../uvvs.html"> 
+<span class="menu-text">UVVS</span></a>
+  </li>  
+  <li class="nav-item">
     <a class="nav-link" href="../cli.html"> 
 <span class="menu-text">CLI</span></a>
   </li>  
@@ -315,9 +323,49 @@ ul.task-list li input[type="checkbox"] {
         <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">MESSENGER MASCS geometry, recomputed</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">The two channels</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../virs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">The VIRS channel</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../uvvs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">The UVVS surface channel</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">Worked examples</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../worked_examples/SPICE_MASCS_VIRS.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">MESSENGER MASCS / VIRS — recomputing the observation geometry</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../worked_examples/SPICE_MASCS_UVVS.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">MESSENGER MASCS / UVVS — recomputing the surface observation geometry</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
         <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../cli.html" class="sidebar-item-text sidebar-link">
@@ -337,6 +385,7 @@ ul.task-list li input[type="checkbox"] {
   <li><a href="#function-reference" id="toc-function-reference" class="nav-link active" data-scroll-target="#function-reference">Function reference</a>
   <ul class="collapse">
   <li><a href="#geometry" id="toc-geometry" class="nav-link" data-scroll-target="#geometry">Geometry</a></li>
+  <li><a href="#uvvs-surface-fov" id="toc-uvvs-surface-fov" class="nav-link" data-scroll-target="#uvvs-surface-fov">UVVS surface FOV</a></li>
   <li><a href="#fields-and-config" id="toc-fields-and-config" class="nav-link" data-scroll-target="#fields-and-config">Fields and config</a></li>
   <li><a href="#pipeline" id="toc-pipeline" class="nav-link" data-scroll-target="#pipeline">Pipeline</a></li>
   <li><a href="#kernels" id="toc-kernels" class="nav-link" data-scroll-target="#kernels">Kernels</a></li>
@@ -367,6 +416,30 @@ ul.task-list li input[type="checkbox"] {
 <tr class="even">
 <td><a href="../reference/spicefuncs.sis_footprint.html#msgmascsgeo.spicefuncs.sis_footprint">spicefuncs.sis_footprint</a></td>
 <td>The delivered CDR footprint construction, verbatim from the SIS.</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="uvvs-surface-fov" class="level2">
+<h2 class="anchored" data-anchor-id="uvvs-surface-fov">UVVS surface FOV</h2>
+<p>The UVVS surface channel: its own time base and its instantaneous slit footprint (ADR-014).</p>
+<table class="caption-top table">
+<tbody>
+<tr class="odd">
+<td><a href="../reference/uvvs.uvvs_surface_et.html#msgmascsgeo.uvvs.uvvs_surface_et">uvvs.uvvs_surface_et</a></td>
+<td>ET of a UVVS surface bin, from MIDBIN_TIME (MET seconds, float).</td>
+</tr>
+<tr class="even">
+<td><a href="../reference/uvvs.read_uvvs_surface.html#msgmascsgeo.uvvs.read_uvvs_surface">uvvs.read_uvvs_surface</a></td>
+<td>Read a UVVS surface DDR (<code>UVVSDMUVSCI</code>), one dict per wavelength bin.</td>
+</tr>
+<tr class="odd">
+<td><a href="../reference/uvvs.uvvs_surface_footprint.html#msgmascsgeo.uvvs.uvvs_surface_footprint">uvvs.uvvs_surface_footprint</a></td>
+<td>The modelled UVVS surface FOV: the instantaneous slit polygon.</td>
+</tr>
+<tr class="even">
+<td><a href="../reference/uvvs.compare_delivered.html#msgmascsgeo.uvvs.compare_delivered">uvvs.compare_delivered</a></td>
+<td>Per-corner paired deltas, model minus delivered, for every record.</td>
 </tr>
 </tbody>
 </table>
