@@ -55,28 +55,28 @@ TRACKED_PACKAGES = (
 #: stated; ADR-004 turns it into ``GeometryConfig`` fields.
 #:
 #: ``notebook_example`` is present where the worked example in
-#: ``notebooks/SPICE_MASCS.py`` uses something other than the code default, which
+#: ``notebooks/SPICE_MASCS_VIRS.py`` uses something other than the code default, which
 #: is the main way today's outputs can silently differ from a fresh run.
 GEOMETRY_DEFAULTS = {
     "sensor": {
         "default": "MSGR_MASCS_VIRS",
-        "source": "notebooks/SPICE_MASCS.py",
+        "source": "notebooks/SPICE_MASCS_VIRS.py",
     },
     "sensor_frame": {
         "default": None,
         "source": "resolved at runtime by spiceypy.getfov(sensor)",
         "note": "None means 'ask SPICE'; the manifest records the resolved value.",
     },
-    "target": {"default": "MERCURY", "source": "notebooks/SPICE_MASCS.py"},
-    "observer": {"default": "MESSENGER", "source": "notebooks/SPICE_MASCS.py"},
-    "target_frame": {"default": "IAU_MERCURY", "source": "notebooks/SPICE_MASCS.py"},
+    "target": {"default": "MERCURY", "source": "notebooks/SPICE_MASCS_VIRS.py"},
+    "observer": {"default": "MESSENGER", "source": "notebooks/SPICE_MASCS_VIRS.py"},
+    "target_frame": {"default": "IAU_MERCURY", "source": "notebooks/SPICE_MASCS_VIRS.py"},
     "aberration_correction": {
         "default": "LT+S",
-        "source": "notebooks/SPICE_MASCS.py and msgmascsgeo/spicefuncs.py",
+        "source": "notebooks/SPICE_MASCS_VIRS.py and msgmascsgeo/spicefuncs.py",
     },
     "surface_method": {
         "default": 'DSK/UNPRIORITIZED/SURFACES = "199"',
-        "source": "notebooks/SPICE_MASCS.py",
+        "source": "notebooks/SPICE_MASCS_VIRS.py",
         "alternatives": ["ELLIPSOID"],
         "note": "ELLIPSOID violates the DTM constraint in .ai/00_CONSTRAINTS.md; "
         "selecting it must be recorded here and warned about (ADR-004).",
@@ -87,14 +87,14 @@ GEOMETRY_DEFAULTS = {
     },
     "fov_steps": {
         "default": 120,
-        "source": "notebooks/SPICE_MASCS.py (steps = 12*10)",
+        "source": "notebooks/SPICE_MASCS_VIRS.py (steps = 12*10)",
         "note": "Number of points approximating the instantaneous FOV ring.",
     },
     "starting_fovs_n": {
         "default": 3,
         "code_default": 3,
         "notebook_example": 5,
-        "source": "notebooks/SPICE_MASCS.py (pre-0.2.0 row-shape signature; "
+        "source": "notebooks/SPICE_MASCS_VIRS.py (pre-0.2.0 row-shape signature; "
         "removed in the ADR-007 break)",
         "note": "Time samples taken across the integration window before the "
         "adaptive ratio check.",
@@ -105,12 +105,12 @@ GEOMETRY_DEFAULTS = {
     },
     "fov_corner_order": {
         "default": [1, 3, 2, 4],
-        "source": "notebooks/SPICE_MASCS.py, Fig.4 of VIRS_CDRSIS.PDF",
+        "source": "notebooks/SPICE_MASCS_VIRS.py, Fig.4 of VIRS_CDRSIS.PDF",
         "note": "Selects and orders the FOV corner points from TARGET_*_SET.",
     },
     "et_source": {
         "default": "scs2e(SPECTRUM_MET + SPECTRUM_SUBSECONDS/1000)",
-        "source": "notebooks/SPICE_MASCS.py",
+        "source": "notebooks/SPICE_MASCS_VIRS.py",
     },
     "aggregations": {
         "default": ["mean", "std"],
@@ -132,9 +132,13 @@ GEOMETRY_DEFAULTS = {
         "note": "Measurements per chunk; kernel load cost dominates below ~50.",
     },
     "fields": {
-        "default": ["geometry", "local_time", "illumination", "subpoints", "fov"],
+        "default": ["geometry", "local_time", "illumination",
+                    "subobserver", "subsolar"],
         "source": "ADR-003",
-        "note": "The default reproduces the 0.1.0 column set exactly.",
+        "note": "compute's actual default is ['geometry', 'illumination', "
+                "'local_time']; the full registry adds subobserver and "
+                "subsolar (ADR-003's 'subpoints' and 'fov' predate the "
+                "0.2.0 field-registry naming and were never valid names).",
     },
 }
 

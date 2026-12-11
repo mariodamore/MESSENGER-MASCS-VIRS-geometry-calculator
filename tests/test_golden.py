@@ -45,7 +45,7 @@ TOLERANCES = {
     'sunlat': 1e-7,      # deg
     'sunalt': 1e-5,      # km
 }
-STRING_FIELDS = ('ampm', 'ltime')
+STRING_FIELDS = ('utc_time',)   # ltime is a decimal-hour float
 
 
 def _tier2_available() -> tuple[bool, str]:
@@ -107,10 +107,11 @@ def _reference_rows():
     _, _, bsight, _, _ = spiceypy.getfov(sensor_id, 20)
     import numpy as np
     bsight = bsight / np.linalg.norm(bsight)
-    rows = [{'pid': r['pid'], 'et': r['et'], 'boresight': bsight}
+    rows = [{'pid': r['pid'], 'et': r['et'], 'int_time': r['int_time'],
+             'boresight': bsight}
             for r in rows]
 
-    payload = {'config': cfg, 'rows': rows, 'plan': plan}
+    payload = {'config': cfg, 'rows': rows, 'plan': plan, 'epoch': 'mid'}
     out = compute_chunk(0, len(rows), payload)
     assert all(r['hit'] for r in out), \
         'golden capture hit a miss; kernels or DSK are wrong'
@@ -221,8 +222,10 @@ def test_golden_provenance_still_true(golden):
 def test_golden_compare_names_field_and_delta():
     """Perturbing one field by 1e-3 must be caught, naming the field and the
     delta (ADR-002's sensitivity check, executed without SPICE)."""
-    rows = [{'pid': 0, 'et': 366457314.0, 'tarlon': 60.0, 'ampm': 'PM'},
-            {'pid': 1, 'et': 366457318.0, 'tarlon': 60.1, 'ampm': 'PM'}]
+    rows = [{'pid': 0, 'et': 366457314.0, 'tarlon': 60.0,
+            'utc_time': '2012-03-18T00:00:00.000'},
+            {'pid': 1, 'et': 366457318.0, 'tarlon': 60.1,
+             'utc_time': '2012-03-18T00:00:04.000'}]
     perturbed = [{**rows[0], 'tarlon': rows[0]['tarlon'] + 1e-3}]
     perturbed.append(rows[1])
     failures = _compare(rows, perturbed)
@@ -233,6 +236,8 @@ def test_golden_compare_names_field_and_delta():
 
 
 def test_golden_compare_exact_for_strings():
-    rows = [{'pid': 0, 'et': 0.0, 'ampm': 'PM'}]
-    assert _compare(rows, [{'pid': 0, 'et': 0.0, 'ampm': 'AM'}])
-    assert not _compare(rows, [{'pid': 0, 'et': 0.0, 'ampm': 'PM'}])
+    rows = [{'pid': 0, 'et': 0.0, 'utc_time': '2012-03-18T00:00:00.000'}]
+    assert _compare(rows, [{'pid': 0, 'et': 0.0,
+                            'utc_time': '2012-03-18T00:00:01.000'}])
+    assert not _compare(rows, [{'pid': 0, 'et': 0.0,
+                                'utc_time': '2012-03-18T00:00:00.000'}])

@@ -18,6 +18,8 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+
+import numpy as np
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -225,10 +227,17 @@ def build_parser() -> argparse.ArgumentParser:
                    help="ESA terrain model .bds to add (writes a derived "
                    "metakernel; never modifies the source)")
     c.add_argument("--output", type=Path, required=True,
-                   help="destination; csv/parquet/json/geojson by extension")
+                   help="destination; csv/parquet/json/geojson/.geo.parquet by "
+                   "extension (.geo.parquet = GeoParquet, the spelling QGIS "
+                   "reads; .geoparquet/.gpq also accepted)")
     c.add_argument("--fields", action="append", default=None, metavar="FIELD",
                    help="field group to compute (repeatable; default: all). "
                    "A compute-cost knob: fewer fields, fewer primitives")
+    c.add_argument("--epoch", choices=["mid", "start"], default="mid",
+                   help="epoch fields evaluate at: mid = integration midpoint "
+                   "t_start + T/2 per the SIS (default; needs INT_TIME in the "
+                   "times file), start = the raw integration start "
+                   "(pre-0.2.1 behaviour)")
     c.add_argument("--surface", choices=["dsk", "ellipsoid"], default="dsk",
                    help="surface model (default: %(default)s); ellipsoid "
                    "warns on analysis runs, per ADR-004")
@@ -239,6 +248,9 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--executor", choices=["serial", "process", "dask"],
                    default="serial",
                    help="execution backend (default: %(default)s)")
+    c.add_argument("--max-workers", type=int, default=None, metavar="N",
+                   help="worker processes for --executor process "
+                        "(default: all CPUs; set lower on shared machines)")
     c.add_argument("--chunk-size", default="auto", metavar="N|auto",
                    help="rows per chunk, or auto (default) to scale by the "
                    "field plan; deterministic, independent of worker count")
@@ -432,10 +444,17 @@ def cmd_compute(args: argparse.Namespace) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 
-    # one flat row dict per timestamp, the pipeline's input contract
-    rows = [{'pid': i, 'et': float(et), 'boresight': _boresight()}
-            for i, et in enumerate(ets)]
-    requested = args.fields or ['geometry', 'illumination', 'local_time']
+    # one flat row dict per timestamp, the pipeline's input contract; the
+    # integration time rides along when the times file carries INT_TIME
+    # (seconds), for the SIS midpoint epoch.
+    int_times = (times['INT_TIME'].to_numpy(dtype=float) * 0.05
+                 if 'INT_TIME' in times.columns
+                 else np.full(len(ets), np.nan))
+    rows = [{'pid': i, 'et': float(et), 'int_time': float(it),
+             'boresight': _boresight()}
+            for i, (et, it) in enumerate(zip(ets, int_times))]
+    from .fields import available_fields
+    requested = args.fields or list(available_fields())
     try:
         plan = plan_fields(requested)
     except ValueError as exc:
@@ -444,25 +463,31 @@ def cmd_compute(args: argparse.Namespace) -> int:
     size = resolve_chunk_size(args.chunk_size, len(rows), plan)
     manifest.set("fields", {"requested": requested,
                             "primitives": list(plan.primitives),
-                            "columns": list(plan.columns)})
+                            "columns": list(plan.columns),
+                            "epoch": args.epoch})
     manifest.set("chunking", {"chunk_size": size, "n_chunks":
                               len(chunk_bounds(len(rows), size))})
     manifest.set("geometry", cfg.to_provenance())
     if dsk_used:
         manifest.set("dsk", dsk_used)
 
-    # run in-process (the executor switch maps over chunks; the pool is loaded)
+    # run through the executor switch; the pool initializer loads the kernels
+    # in every worker (serial keeps the in-process path)
     from .pipeline import compute_chunk
-    payload = {'config': cfg, 'rows': rows, 'plan': plan}
+    from .executors import run_chunks
+    payload = {'config': cfg, 'rows': rows, 'plan': plan,
+               'epoch': args.epoch}
     out_rows = []
     failures = []
-    for start, end in chunk_bounds(len(rows), size):
-        try:
-            out_rows.extend(compute_chunk(start, end, payload))
-        except Exception as exc:             # noqa: BLE001
-            if args.fail_fast:
-                raise
-            failures.append(f"chunk {start}-{end}: {type(exc).__name__}: {exc}")
+    chunks = [(s, e, payload) for s, e in chunk_bounds(len(rows), size)]
+    results = run_chunks(compute_chunk, chunks, executor=args.executor,
+                         max_workers=args.max_workers, fail_fast=args.fail_fast)
+    for res in results:
+        if res.error:
+            failures.append(f"chunk {res.pid_range[0]}-{res.pid_range[1]}: "
+                            f"{res.error}")
+            continue
+        out_rows.extend(res.rows)
     if failures:
         manifest.note("chunk failures (rows nulled): " + "; ".join(failures))
 
@@ -493,7 +518,6 @@ def cmd_compute(args: argparse.Namespace) -> int:
 def _boresight():
     """The sensor boresight in the sensor frame; needs the FK in the pool."""
     import spiceypy
-    import numpy as np
     sensor_id = spiceypy.bodn2c('MSGR_MASCS_VIRS')
     (_, _, bsight, _, _) = spiceypy.getfov(sensor_id, 20)
     return bsight / np.linalg.norm(bsight)

@@ -3,9 +3,9 @@ dispatch and failure isolation. Kernel-free: compute_chunk is tested through
 its miss path (no kernels -> every row is a recorded miss, not an abort)."""
 import pytest
 
-from msgmascsgeo.fields import plan_fields
-from msgmascsgeo.pipeline import (chunk_bounds, resolve_chunk_size,
-                                  compute_chunk)
+from msgmascsgeo.fields import available_fields, plan_fields
+from msgmascsgeo.pipeline import (AUTO_BASELINE_ROWS, chunk_bounds,
+                                  resolve_chunk_size, compute_chunk)
 
 
 # ------------------------------------------------------------- chunking
@@ -18,17 +18,15 @@ def test_chunk_bounds_independent_of_workers():
 
 
 def test_auto_is_pure_function_of_rows_and_plan():
-    plan_local = plan_fields(['local_time'])        # 3 primitives
-    plan_full = plan_fields(['geometry', 'illumination', 'local_time',
-                             'subobserver', 'subsolar'])   # 6 primitives
+    plan_local = plan_fields(['local_time'])   # et2lst + its deps: 3
+    plan_full = plan_fields(available_fields())    # every field: 9 primitives
     a = resolve_chunk_size('auto', 1_000_000, plan_local)
     b = resolve_chunk_size('auto', 1_000_000, plan_full)
-    assert a == 40_000        # 20000 * 6/3: cheaper rows, bigger chunks
-    assert b == 20_000        # the baseline
+    assert b == AUTO_BASELINE_ROWS   # a full plan is the baseline by definition
+    assert a == 60_000               # 20000 * 9/3: cheaper rows, bigger chunks
     # clamps
-    assert resolve_chunk_size('auto', 10**9, plan_full) == 20_000
-    tiny = plan_fields(['geometry'])                # 2 primitives -> 60000
-    assert resolve_chunk_size('auto', 1, tiny) == 60_000
+    assert resolve_chunk_size('auto', 10**9, plan_full) == AUTO_BASELINE_ROWS
+    assert resolve_chunk_size('auto', 1, plan_fields(['geometry'])) == 60_000
     # determinism: same inputs, same answer, twice
     assert resolve_chunk_size('auto', 1_000_000, plan_local) == a
 
