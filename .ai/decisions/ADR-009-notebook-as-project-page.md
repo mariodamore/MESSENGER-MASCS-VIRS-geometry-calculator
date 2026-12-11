@@ -1,8 +1,34 @@
 # ADR-009: The example notebook is the published project page
-- **Status:** Active
+- **Status:** Active, **partly superseded 2026-12-09** — see the amendment below
 - **Date:** 2026-12-05
 - **Scope:** `notebooks/*`, `docs/*`, `Makefile`
 - **Author:** Lean SDD session 2026-12-05
+
+## Amendment (2026-12-09) — the notebook is a worked example, not the homepage
+
+The site grew a real landing page (`index.qmd`, ADR-013 as amended the same day), so the
+part of this ADR that made the notebook `docs/index.html` no longer holds. What survives,
+and what does not:
+
+| This ADR said | Since 2026-12-09 |
+|---|---|
+| the notebook **is** the project page, published as `docs/index.html` | `index.qmd` is the homepage; the notebook renders to `notebooks/SPICE_MASCS_VIRS.html` as one page among several |
+| one notebook | two, one per channel: `SPICE_MASCS_VIRS` and `SPICE_MASCS_UVVS` (ADR-014), each owning its own `notebooks/output/<name>/` subfolder |
+| `make page` = `page-sync` → `page-run` → `page-html` | `page-html` is **deleted**; `make page` = `page-sync` → `page-run` → `docs`, and `docs` is the Quarto site |
+| the collapsible nbconvert template in `notebooks/templates/collapsible/` | gone — deleted on ADR-013's activation (2026-12-06); Quarto renders the notebook page with its own `code-fold` UI |
+
+Everything else stands and is still enforced: the `.py` is the source of truth and the
+`.ipynb` a committed build product; kernels resolve through `msgmascsgeo.kernels` with no
+hard-coded machine path; the terrain model is discovered, never hard-coded, and run B is
+skipped with a printed message rather than silently falling back to the ellipsoid; the
+swept-iFOV hull is drawn over the delivered diamond and published as its own GeoJSON layer;
+each notebook owns an output subfolder with a `summary.json`.
+
+The verification checklist below was executed against the pre-amendment build. The checks
+that reference `docs/index.html`, `page-html` or the collapsible template are obsolete; the
+rest (clean execution, no `furnsh` of a literal path, DSK discovery, the swept-layer
+GeoJSON) still describe what the notebooks must do and were re-run for both notebooks on
+2026-12-09.
 
 ## Context
 `README.md` was the only documentation and `docs/` was the untouched cookiecutter Sphinx

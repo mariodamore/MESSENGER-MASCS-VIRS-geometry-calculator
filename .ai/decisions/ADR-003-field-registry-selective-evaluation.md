@@ -34,6 +34,11 @@ Field groups (names indicative, the registry is the source of truth):
 | `subpoints` | sublon, sublat, subalt, sunlon, sunlat, sunalt | subpnt, subslr, recgeo |
 | `fov` | fov polygon, iFOV samples | geometry group |
 
+> Amended 2026-12-11 (0.2.1): `local_time` delivers `ltime` only, as a decimal-hour
+> float (`hr`/`mn`/`sc`/`ampm` were components of a string nobody could sort on), and
+> `utc_time` — acquisition UTC from the row's own ET — joined the `geometry` group
+> through a new `utc` primitive. The registry is the source of truth, as above.
+
 Aggregation (`mean_*`, `std_*`) is a property of the iFOV sweep, not of a field, and is
 requested separately.
 

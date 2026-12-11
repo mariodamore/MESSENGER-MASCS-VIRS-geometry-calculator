@@ -1,27 +1,43 @@
 # ADR-014: UVVS surface FOV — read, model, compare
 - **Status:** Proposed
 - **Date:** 2026-12-09
-- **Scope:** `msgmascsgeo/*`, `tests/*`
+- **Scope:** `msgmascsgeo/*`, `tests/*`, `notebooks/SPICE_MASCS_UVVS.*`, `uvvs.qmd`
 - **Author:** session (human-directed)
 
 ## Implementation result (2026-12-09, first validation)
 
 The comparison ran on the bundled 46-row MUV granule (`umd_orb_49_11224_214921`,
-nadir, all DQI geometry flags on-planet): **all five points — centre, c1..c4 —
-agree with the delivered geometry to 0.8 km max** (~0.014 deg), uniform across
-bins. Two conventions were settled by the data:
+nadir, all DQI geometry flags on-planet). Two conventions were settled by the data:
 
 - **Corner order:** the SIS list (c1=+Y+X, c2=-Y+X, c3=-Y-X, c4=+Y-X) cycles
   with the **X (dispersion / IK reference) sign flipping first**. The Y-first
   cycling implied by `getfov`'s own corner list maps delivered c2<->c4
   (best-assignment test: 10/10 bins). `_corner_vectors` implements the
   X-first order.
-- **No smear in the corners:** the delivered polygon's sides (2919 x 6022 m)
-  equal the modelled instantaneous rectangle (2924 x 5966 m) at the bin
-  midpoint; the `ALONG/ACROSS_TRACK_FOOTPRINT_SIZE` columns (2920 x 5967 m)
+- **No smear in the corners:** the delivered polygon's sides (2914 x 6010 m)
+  equal the modelled instantaneous rectangle (2921 x 5963 m) at the bin
+  midpoint; the `ALONG/ACROSS_TRACK_FOOTPRINT_SIZE` columns (2921 x 5965 m)
   are the dimensions of that same polygon, not a smear envelope. The RAG
   extraction's "footprint smears across the ground" applies to the size
   columns' semantics across the observation, not to the per-bin corners.
+
+**The surface model that reproduces the delivered geometry is the DSK, not the
+ellipsoid** — the opposite of VIRS, and the strongest single result of this ADR:
+
+| surface model | centre delta vs delivered | corners |
+|---|---|---|
+| `ELLIPSOID` | 0.779 km mean, 0.832 km max | 0.72–0.81 km mean |
+| `DSK/UNPRIORITIZED/SURFACES = "199"` | **0.033 km mean, 0.128 km max** | 0.021–0.063 km mean |
+
+The UVVS surface DDR was therefore produced against a terrain model, exactly as
+`uvvs_cdr_ddr_sis` states ("surface intersections are evaluated against the
+Mercury DEM"), while the VIRS DDR was not. The intercept altitude differs by
+only ~0.56 km between the two models here, so the gain is not height: it is
+**slope**, which moves the local normal by up to 3.75 deg at this emission angle
+and the intercept by hundreds of metres. Consequence for the tool: for UVVS the
+DSK run is the *reproduction* check and the ellipsoid is the deviation, so a
+UVVS run without a terrain model cannot make a fidelity claim at all — it must
+say so (the notebook does).
 
 Model validated on one nadir granule; flip to `Active` after cross-checking
 off-nadir or DSK-surface rows (the combined `uvvs_virs_combined` product
@@ -135,15 +151,40 @@ it to GeoJSON/GeoParquet and CLI integration come later (TBD).
 
 ## Verification
 
-- [ ] `python -m pytest tests/test_uvvs.py -v` → reader tests pass
-      (kernel-free); model/comparison tests pass with the 2011 kernel set
-      present, skip loudly otherwise.
-- [ ] `python -m pytest tests/` → full suite green (no regression).
-- [ ] Comparison runner on the bundled MUV granule: per-corner deltas
-      reported; magnitude documented in the test output (expected order:
-      comparable to the VIRS reference, ~0.1 deg / a few km on nadir rows) —
-      if the deltas are systematically large, the corner convention is wrong
-      and must be re-derived from the data before any `Active` flip.
+Executed 2026-12-09 (conda env `mertis`, cluster volume with the DSK):
+
+- [x] `python -m pytest tests/ -q -m "not download"` → **106 passed, 1 deselected**
+      (the download test), no regression from the UVVS additions
+- [x] Comparison runner on the bundled MUV granule, executed end to end in
+      `notebooks/SPICE_MASCS_UVVS.ipynb` (`nbconvert --execute` rc=0): per-corner
+      deltas for centre + c1..c4 on both surface models, DQI-gated (46/46 rows
+      pass the gate, 0 dropped). Ellipsoid 0.779 km mean / 0.832 km max;
+      DSK **0.033 km mean / 0.128 km max** — see the Implementation result for
+      why the DSK, not the ellipsoid, is the reproduction here.
+- [x] Shape check: the spread of the five corner distances within a bin
+      (0.088 km mean) is an order of magnitude below the centre delta on the
+      DSK run, i.e. the modelled *shape* matches, not just the position.
+- [x] `notebooks/SPICE_MASCS_UVVS.ipynb` executes clean and writes
+      `images/uvvs_fov_model.png`, the three GeoJSON layers,
+      `angles_and_local_time.csv` and `summary.json`
+- [ ] `manual:` cross-check off-nadir / high-emission rows and the
+      `uvvs_virs_combined` product before flipping `Active`
+
+Three API traps hit and fixed while executing the notebook, recorded because
+they are silent-wrong or hard-to-guess:
+
+- `gdpool` reads **numeric** kernel-pool variables only; `INS*_FOV_ANGLE_UNITS`
+  is a string and raises `NotFoundError`. The character reader is
+  `spiceypy.gcpool` (CSPICE `gcpool`), not `gspool`, which does not exist.
+- The IK's FOV angles are already in the units `FOV_ANGLE_UNITS` declares
+  (`DEGREES` here), so `np.degrees()` on them yields a 2.3 deg slit, 50x too
+  wide.
+- `pxform(from, to, et)` takes an **epoch** and returns a rotation matrix; it is
+  not a vector transform. Passing the vector as the third argument is a
+  `TypeError`. Both MASCS FOV frames are FIXED to the bus, so the matrix is
+  epoch-independent — but the epoch still has to be inside the SCLK/CK coverage
+  (`et = 0` raises `VALUEOUTOFRANGE` from `SCEC01`). Measured separation of the
+  VIRS and UVVS-surface boresights: **0.374 deg**, constant with epoch.
 
 ## Waiver
 
